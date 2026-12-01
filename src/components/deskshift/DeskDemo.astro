@@ -1,437 +1,633 @@
 ---
-// A working miniature of the menu bar popover, next to a desk that moves with
-// it. The heights are the app's defaults on an IDÅSEN.
-const MIN = 62;
-const MAX = 127;
-const START = 74;
+// A working miniature of the app: the menu bar popover as it is since 1.5,
+// beside a desk that moves with it. A working day plays in seconds. The
+// Posture Coach moves the desk, Today fills in, and the room's light follows
+// the clock. The visitor can move the desk at any time.
+import {
+  counted,
+  duration,
+  GOAL,
+  layOutBand,
+  MAX,
+  MIN,
+  OPENING,
+  roomLight,
+  SIT,
+  STAND,
+  total,
+} from "../../lib/desk-day";
 
 const positions = [
-  { id: "sit", name: "Sit", height: 74 },
-  { id: "stand", name: "Stand", height: 114 },
-  { id: "min", name: "Min", height: 62 },
-  { id: "max", name: "Max", height: 127 },
+  { id: "sit", name: "Sit", height: SIT },
+  { id: "stand", name: "Stand", height: STAND },
+  { id: "max", name: "Max", height: MAX },
+  { id: "min", name: "Min", height: MIN },
 ];
 
-// The drawing is to scale, so Sit and Stand look as they do in a room: 1 cm is
-// SCALE units, across and up, and the tabletop is the IDÅSEN's 160 cm. The
-// floor sits at FLOOR, and the desk is drawn at its highest point. The script
-// slides it down from there.
-const SCALE = 0.9;
-const FLOOR = 144;
-const top = FLOOR - MAX * SCALE;
-const startOffset = (MAX - START) * SCALE;
-const tickY = (height: number) => FLOOR - height * SCALE;
+// The room is drawn to scale: 1 unit is 1 cm, and the tabletop is the IDÅSEN's
+// 160 cm. The desk is drawn at its highest, and the script slides it down.
+const FLOOR = 174;
+const top = FLOOR - MAX;
+const lowered = MAX - SIT;
+
+const now = OPENING[OPENING.length - 1].end;
+const sitting = counted(OPENING, "sit");
+const band = layOutBand(OPENING);
+const light = roomLight(now);
+const clock = (time: number, seconds = "") => {
+  const hour = Math.floor(time / 60);
+  const minute = String(time % 60).padStart(2, "0");
+  return `${hour % 12 || 12}:${minute}${seconds} ${hour < 12 ? "AM" : "PM"}`;
+};
+const hourLabel = (time: number) => clock(time).replace(":00", "");
+const sitShare = (total(OPENING, "sit") / (total(OPENING, "sit") + total(OPENING, "stand"))) * 100;
+
+const totals = [
+  { posture: "stand", name: "Standing" },
+  { posture: "sit", name: "Sitting" },
+  { posture: "away", name: "Away" },
+] as const;
+
+const roomStyle = [
+  `--wall-top:${light.top}`,
+  `--wall-bottom:${light.bottom}`,
+  `--sun:${light.sun}`,
+  `--sun-strength:${light.strength}`,
+  `--lamp:${light.lamp}`,
+  `--crossed:${light.crossed}`,
+].join(";");
 ---
 
-<div
-  class="demo"
-  data-desk-demo
-  data-min={MIN}
-  data-max={MAX}
-  data-start={START}
-  data-scale={SCALE}
-  role="group"
-  aria-label="Interactive demo: move the desk"
->
-  <div class="demo-glow" aria-hidden="true"></div>
-
-  <div class="demo-scene" aria-hidden="true">
-    <svg viewBox="0 0 212 150" fill="none">
+<div class="demo" data-desk-demo role="group" aria-label="Interactive demo: move the desk">
+  <div class="stage" data-stage style={roomStyle}>
+    <svg class="room" viewBox="0 0 262 190" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="demo-wood" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#a5856c"></stop>
-          <stop offset="1" stop-color="#7a6050"></stop>
+          <stop offset="0" stop-color="#c19a78"></stop>
+          <stop offset="1" stop-color="#96714f"></stop>
         </linearGradient>
         <linearGradient id="demo-screen" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#2f7bf0"></stop>
-          <stop offset="1" stop-color="#12306b"></stop>
+          <stop offset="0" stop-color="#5fb0ff"></stop>
+          <stop offset="0.55" stop-color="#1c62d1"></stop>
+          <stop offset="1" stop-color="#15245c"></stop>
         </linearGradient>
+        <radialGradient id="demo-lamp">
+          <stop offset="0" stop-color="#ffd58a" stop-opacity="0.85"></stop>
+          <stop offset="1" stop-color="#ffb457" stop-opacity="0"></stop>
+        </radialGradient>
+        <filter id="demo-soft" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="0.9"></feGaussianBlur>
+        </filter>
+        <clipPath id="demo-wall">
+          <rect x="-600" y="-600" width="1600" height={FLOOR - 5 + 600}></rect>
+        </clipPath>
         <clipPath id="demo-above-feet">
-          <rect x="0" y="-40" width="212" height={FLOOR - 4.5 + 40}></rect>
+          <rect x="-20" y="-80" width="320" height={FLOOR - 4 + 80}></rect>
         </clipPath>
       </defs>
 
+      <!-- Sunlight through a window that isn't in the picture. -->
+      <g clip-path="url(#demo-wall)">
+        <g class="sunlight" filter="url(#demo-soft)">
+          <g transform="skewX(-16)">
+            {
+              [0, 1, 2].flatMap((column) =>
+                [0, 1].map((row) => (
+                  <rect x={60 + column * 38} y={-14 + row * 62} width="34" height="58" />
+                )),
+              )
+            }
+          </g>
+        </g>
+      </g>
+
+      <!-- The floor runs on past the drawing, under the popover. -->
+      <rect class="skirting" x="-600" y={FLOOR - 5} width="1600" height="5"></rect>
+      <rect class="floor" x="-600" y={FLOOR} width="1600" height="1400"></rect>
+      <ellipse cx="140" cy={FLOOR + 3.5} rx="96" ry="3.2" fill="#000" opacity="0.2"></ellipse>
+
       <!-- Saved heights, marked on a rail beside the desk. -->
-      <line x1="166" x2="166" y1={tickY(MAX)} y2={tickY(MIN)} class="rail"></line>
+      <line x1="24" x2="24" y1={FLOOR - MAX} y2={FLOOR - MIN} class="rail"></line>
       {
         positions.map((position) => (
           <g class="tick" data-tick={position.height}>
-            <line x1="161" x2="171" y1={tickY(position.height)} y2={tickY(position.height)} />
-            <text x="176" y={tickY(position.height) + 3.3}>
+            <line x1="21" x2="27" y1={FLOOR - position.height} y2={FLOOR - position.height} />
+            <text x="18" y={FLOOR - position.height + 1.8} text-anchor="end">
               {position.name}
             </text>
           </g>
         ))
       }
 
-      <line x1="4" x2="208" y1={FLOOR} y2={FLOOR} class="floor"></line>
-
       <g clip-path="url(#demo-above-feet)">
-        <g data-desk transform={`translate(0 ${startOffset})`}>
-          <!-- Laptop and mug -->
-          <rect x="50" y={top - 21} width="29" height="19" rx="2" fill="url(#demo-screen)" stroke="#8e8e93" stroke-width="1.2"></rect>
-          <rect x="46" y={top - 2} width="37" height="2" rx="1" fill="#aeaeb2"></rect>
-          <rect x="98" y={top - 8} width="6.5" height="8" rx="1.3" fill="#d1d1d6"></rect>
-          <path d={`M104.5 ${top - 6.4}h1.6a1.3 1.3 0 0 1 1.3 1.3v1a1.3 1.3 0 0 1 -1.3 1.3H104.5`} stroke="#d1d1d6" stroke-width="1.1"></path>
+        <g data-desk transform={`translate(0 ${lowered})`}>
+          <circle class="lamplight" cx="97" cy={top - 24} r="46" fill="url(#demo-lamp)"></circle>
+
+          <!-- The display -->
+          <rect x="137" y={top - 12} width="6" height="11" fill="#b9bcc4"></rect>
+          <rect x="128" y={top - 1.4} width="24" height="1.4" rx="0.6" fill="#cfd2d8"></rect>
+          <rect x="109" y={top - 45} width="62" height="36" rx="1.8" fill="#15171d"></rect>
+          <rect x="110.2" y={top - 43.8} width="59.6" height="33.6" rx="1" fill="url(#demo-screen)"></rect>
+          <path d={`M110.2 ${top - 17}c13-13 23-2 34-10s17-6 25.6-4v19.8a1 1 0 0 1-1 1h-57.6a1 1 0 0 1-1-1z`} fill="#0b1740" opacity="0.55"></path>
+          <rect x="155.5" y={top - 42.6} width="13" height="15" rx="1.4" fill="#1e212a" opacity="0.92"></rect>
+          <path d={`M157.5 ${top - 39.6}h9M157.5 ${top - 30}h5`} stroke="#fff" stroke-width="0.9" stroke-linecap="round" opacity="0.75"></path>
+          <path d={`M157.5 ${top - 35}h2.4m2.2 0h2.4`} stroke="#0a84ff" stroke-width="2.2" stroke-linecap="round"></path>
+          <path d={`M162.5 ${top - 30}h4`} stroke="#ff9230" stroke-width="0.9" stroke-linecap="round"></path>
+
+          <!-- Lamp -->
+          <rect x="78" y={top - 1.6} width="14" height="1.6" rx="0.7" fill="#262a35"></rect>
+          <path d={`M85 ${top - 1.6}V${top - 33}L96 ${top - 38}`} stroke="#262a35" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d={`M93 ${top - 40.5}l8 3 2.6 7.5-14-5.2z`} fill="#262a35"></path>
+
+          <!-- Plant and mug -->
+          <path d={`M199 ${top - 9}c-1-7-5-10-9-11 0 6 3 10 9 11zM199 ${top - 9}c-1-9 1-14 5-18 3 7 1 13-5 18zM199 ${top - 9}c2-6 6-9 11-9-1 5-5 9-11 9z`} fill="#3f7a5c"></path>
+          <path d={`M193.5 ${top - 9}h11l-1.3 9h-8.4z`} fill="#eceef1"></path>
+          <rect x="178" y={top - 8} width="6.5" height="8" rx="1" fill="#e2634f"></rect>
+          <path d={`M184.5 ${top - 6.4}h1.2a1.3 1.3 0 0 1 1.3 1.3v1a1.3 1.3 0 0 1-1.3 1.3h-1.2`} stroke="#e2634f" stroke-width="1"></path>
+
           <!-- Tabletop, frame and the inner leg columns -->
-          <rect x="18" y={top + 7.5} width="6" height="70" fill="#5d5e64"></rect>
-          <rect x="132" y={top + 7.5} width="6" height="70" fill="#5d5e64"></rect>
-          <rect x="14" y={top + 4} width="128" height="4" rx="1.2" fill="#3a3b40"></rect>
-          <rect x="6" y={top} width="144" height="4.5" rx="1.4" fill="url(#demo-wood)"></rect>
+          <rect x="76" y={top + 5} width="6" height="76" fill="#747883"></rect>
+          <rect x="198" y={top + 5} width="6" height="76" fill="#747883"></rect>
+          <rect x="70" y={top + 2.5} width="140" height="4" rx="0.8" fill="#23262f"></rect>
+          <rect x="60" y={top} width="160" height="3" rx="0.9" fill="url(#demo-wood)"></rect>
         </g>
       </g>
 
       <!-- Outer leg columns and feet stay on the floor. The columns end just
            under the frame at the desk's lowest height. -->
-      <rect x="16.5" y={FLOOR - 47} width="9" height="43" rx="1.5" fill="#44454b"></rect>
-      <rect x="130.5" y={FLOOR - 47} width="9" height="43" rx="1.5" fill="#44454b"></rect>
-      <rect x="8" y={FLOOR - 4.5} width="26" height="4.5" rx="2.25" fill="#44454b"></rect>
-      <rect x="122" y={FLOOR - 4.5} width="26" height="4.5" rx="2.25" fill="#44454b"></rect>
+      <rect x="74.5" y={FLOOR - 54} width="9" height="51" rx="1" fill="#343844"></rect>
+      <rect x="196.5" y={FLOOR - 54} width="9" height="51" rx="1" fill="#343844"></rect>
+      <rect x="67" y={FLOOR - 3.6} width="24" height="3.6" rx="1.8" fill="#23262f"></rect>
+      <rect x="189" y={FLOOR - 3.6} width="24" height="3.6" rx="1.8" fill="#23262f"></rect>
+
+      <!-- The chair, from behind. It rolls aside while you stand. -->
+      <g class="chair" data-chair>
+        <path d={`M140 ${FLOOR - 43}V${FLOOR - 9}M122 ${FLOOR - 4}l18-6 18 6`} stroke="#1d2029" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <circle cx="122" cy={FLOOR - 0.5} r="2.6" fill="#1d2029"></circle>
+        <circle cx="140" cy={FLOOR + 0.8} r="2.6" fill="#1d2029"></circle>
+        <circle cx="158" cy={FLOOR - 0.5} r="2.6" fill="#1d2029"></circle>
+        <rect x="137.5" y={FLOOR - 62} width="5" height="22" fill="#1d2029"></rect>
+        <rect x="117" y={FLOOR - 49} width="46" height="7" rx="3.5" fill="#33405c"></rect>
+        <rect x="119" y={FLOOR - 92} width="42" height="36" rx="8" fill="#435373"></rect>
+        <path d={`M126 ${FLOOR - 67}h28`} stroke="#33405c" stroke-width="1.6" stroke-linecap="round"></path>
+      </g>
 
       <!-- The current height on the rail. -->
-      <g data-marker transform={`translate(0 ${startOffset})`}>
-        <line x1="152" x2="161" y1={top} y2={top} class="guide"></line>
-        <circle cx="166" cy={top} r="3.5" class="marker"></circle>
+      <g data-marker transform={`translate(0 ${lowered})`}>
+        <line x1="29" x2="58" y1={top} y2={top} class="guide"></line>
+        <circle cx="24" cy={top} r="2.8" class="marker"></circle>
       </g>
     </svg>
-  </div>
 
-  <div class="demo-app">
-    <div class="demo-menubar" aria-hidden="true">
-      <span class="demo-menuitem">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <path d="M2.5 8h19M6.5 8v10M17.5 8v10M4.5 18h4M15.5 18h4"></path>
-        </svg>
-        <span data-readout>{START}.0 cm</span>
+    <div class="menubar" aria-hidden="true">
+      <span class="menus"><strong>Finder</strong><span>File</span><span>Edit</span><span>View</span></span>
+      <span class="menuitem">
+        <svg viewBox="0 0 21 11" fill="currentColor"><path d="M1.68927139,0 L19.5594188,0 L19.7649338,0.0941683574 C20.5883113,0.477747821 21,0.751468634 21,0.915330798 L21,1.3490566 L18.7187748,1.34883725 C18.7223641,1.37425844 18.7242285,1.40032731 18.7242285,1.42688679 C18.7242285,1.69912149 18.5283531,1.91981132 18.2867285,1.91981132 L18.1482085,1.9195 L18.1482085,3.50223077 L18.2176496,3.50235849 L18.2173016,5.87823077 L20.0526306,10.3129457 C20.2443811,10.3679647 20.3807625,10.4754413 20.4021981,10.6018131 L20.4051496,10.6367925 C20.4051496,10.8373864 20.116491,11 19.7604127,11 C19.4043344,11 19.1156759,10.8373864 19.1156759,10.6367925 C19.1156759,10.6229279 19.1170549,10.6092447 19.1197398,10.5957842 L16.4829596,9.85522986 C16.4016576,9.87394875 16.3105604,9.88443396 16.2143601,9.88443396 C15.8709988,9.88443396 15.5926496,9.75085854 15.5926496,9.58608491 C15.5926496,9.48406685 15.6993506,9.39400817 15.8621196,9.3402069 L16.2785638,8.11630769 L16.2622341,8.04140045 L16.3089798,8.02788462 L17.1121872,5.67092308 L17.1123864,3.50235849 L17.1812804,3.50223077 L17.1812804,1.9195 L3.87225482,1.91981132 L3.87221862,3.50223077 L3.94133377,3.50235849 L3.94131174,5.53807692 L5.14891084,9.27533046 C5.31795942,9.3253356 5.43758705,9.41821463 5.45797967,9.52698449 L5.46107061,9.56014151 C5.46107061,9.73924329 5.19303056,9.88443396 4.8623864,9.88443396 C4.74218084,9.88443396 4.63024957,9.86524435 4.53646371,9.83221209 L2.26693016,10.5164231 L1.91395445,10.6856538 L1.91174872,10.7088646 C1.87932134,10.872391 1.60965659,11 1.2817943,11 C0.932074513,11 0.648570613,10.8548093 0.648570613,10.6757075 C0.648570613,10.5617557 0.763333734,10.4615311 0.936897008,10.4036941 L1.25644332,9.63134615 L1.25335683,9.62292142 L1.2617004,9.61865385 L1.83359615,8.23730769 L1.82779616,8.22201389 L1.84298381,8.21446154 L2.83582186,5.81476923 L2.83607061,3.50235849 L2.90491498,3.50223077 L2.90514956,1.91981132 L2.60580745,1.91981132 C2.36418288,1.91981132 2.16830745,1.69912149 2.16830745,1.42688679 C2.16830745,1.40032731 2.17017183,1.37425844 2.17376116,1.34883725 L0.100342615,1.3490566 C-0.0334475383,1.21532509 -0.0334475383,1.07074982 0.100342615,0.915330798 L1.68927139,0 Z"></path></svg>
+        <span data-readout>{SIT.toFixed(1)} cm</span>
       </span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <path d="M2.5 9.5a14 14 0 0 1 19 0M5.8 13a9 9 0 0 1 12.4 0M9 16.4a4.3 4.3 0 0 1 6 0"></path>
-        <circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"></circle>
-      </svg>
-      <svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-        <rect x="1.5" y="7.5" width="19" height="9" rx="2.8"></rect>
-        <rect x="3.7" y="9.7" width="12" height="4.6" rx="1.2" fill="currentColor" stroke="none"></rect>
-        <path d="M23 10.7v2.6"></path>
-      </svg>
-      <span>9:41</span>
+      <span class="menuclock" data-clock>{clock(now)}</span>
     </div>
 
-    <div class="demo-popover">
-      <div class="demo-head">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="14" rx="3.5"></rect>
-          <path d="M9.5 5v14M5.9 9h1.3M5.9 12h1.3"></path>
+    <div class="popover">
+      <div class="head" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 5l-7 7 7 7"></path>
         </svg>
+        <span class="dot"></span>
         <strong>Office Desk</strong>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="6.6"></circle>
-          <circle cx="12" cy="12" r="2.6"></circle>
-          <path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M5.4 18.6l2-2M16.6 7.4l2-2"></path>
-        </svg>
+        <span class="gear">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="6.6"></circle>
+            <circle cx="12" cy="12" r="2.2"></circle>
+            <path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M5.4 18.6l2-2M16.6 7.4l2-2"></path>
+          </svg>
+        </span>
       </div>
 
-      <div class="demo-height">
-        <button type="button" class="demo-round" data-hold="-1" aria-label="Lower the desk while held">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <div class="height">
+        <button type="button" class="arrow" data-hold="-1" aria-label="Lower the desk while held">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 5v14M6 13l6 6 6-6"></path>
           </svg>
         </button>
-        <span class="demo-readout" data-readout>{START}.0 cm</span>
-        <button type="button" class="demo-round" data-hold="1" aria-label="Raise the desk while held">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="readout" data-readout>{SIT.toFixed(1)} cm</span>
+        <button type="button" class="arrow" data-hold="1" aria-label="Raise the desk while held">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 19V5M6 11l6-6 6 6"></path>
           </svg>
         </button>
       </div>
 
-      <div class="demo-cards">
+      <div class="positions-title" aria-hidden="true">
+        <span>Memory Positions</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"></path></svg>
+      </div>
+
+      <div class="cards">
         {
           positions.map((position) => (
             <button
               type="button"
-              class="demo-card"
+              class="card"
               data-target={position.height}
-              data-position={position.id}
               aria-label={`Move the desk to ${position.name}, ${position.height} cm`}
             >
-              {position.id === "sit" && (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="7.5" y="3.5" width="9" height="7" rx="1.6" />
-                  <path d="M6 13.5h12M8 13.5V20M16 13.5V20M12 10.5v3" />
-                </svg>
-              )}
-              {position.id === "stand" && (
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <circle cx="12" cy="4.6" r="2.2" />
-                  <path d="M9 8.4h6a1 1 0 0 1 1 1v5.3h-1.6V21h-1.9v-5.3h-1V21H9.6v-6.3H8V9.4a1 1 0 0 1 1-1z" />
-                </svg>
-              )}
-              {position.id === "min" && (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M6 19.5h12" />
-                </svg>
-              )}
-              {position.id === "max" && (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 4.5h12M12 20V9M7.5 13.5 12 9l4.5 4.5" />
-                </svg>
-              )}
-              <span class="demo-card-name">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <use href={`#demo-icon-${position.id}`} />
+              </svg>
+              <span class="card-name">
                 <span class="when-idle">{position.name}</span>
                 <span class="when-moving">Stop</span>
               </span>
-              <span class="demo-card-height" data-height={position.height}>
-                {position.height}.0 cm
+              <span class="card-height" data-height={position.height}>
+                {position.height.toFixed(1)} cm
               </span>
             </button>
           ))
         }
       </div>
+
+      <div class="today">
+        <div class="row">
+          <span class="dial" data-ring data-posture="sit" style={`--share:${(sitting / GOAL.sit) * 100}`} aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17.75" class="track"></circle>
+              <circle cx="20" cy="20" r="17.75" class="arc" pathLength="100"></circle>
+            </svg>
+            <svg class="dial-icon" viewBox="0 0 24 24">
+              <use data-ring-icon href="#demo-icon-sit"></use>
+            </svg>
+          </span>
+          <div class="coach">
+            <strong data-count>Sitting for {sitting} / {duration(GOAL.sit)}</strong>
+            <span data-next>Stand at {clock(now + GOAL.sit - sitting, ":00")}</span>
+          </div>
+          <span class="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="5" r="2.4"></circle>
+              <path d="M9.2 8.6h5.6l5.4 4.2-1.1 1.6-4.3-2.3v3.1l5.2 1.9c1.4.5 1 2.9-.5 2.9h-15c-1.5 0-1.9-2.4-.5-2.9l5.2-1.9v-3.1l-4.3 2.3-1.1-1.6z"></path>
+            </svg>
+          </span>
+        </div>
+
+        <div class="row day">
+          <span class="dial split" data-split style={`--share:${sitShare}`} aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17.75" class="rest" pathLength="100"></circle>
+              <circle cx="20" cy="20" r="17.75" class="arc" pathLength="100"></circle>
+            </svg>
+          </span>
+          <dl class="totals">
+            {
+              totals.map(({ posture, name }) => (
+                <div>
+                  <dt>
+                    <i data-posture={posture} />
+                    {name}
+                  </dt>
+                  <dd data-total={posture}>{duration(total(OPENING, posture))}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <span class="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4 11.5h3.3V18H4zM8.3 6h3.3v12H8.3zM12.6 8.5h3.3V18h-3.3zM16.9 11h3.3v7h-3.3zM3.5 19.3h17v1.4h-17z"></path>
+            </svg>
+          </span>
+        </div>
+
+        <div class="band" aria-hidden="true">
+          <div class="pieces" data-pieces>
+            {
+              band.pieces.map((piece) => (
+                <i data-posture={piece.posture} style={`left:${piece.left}%;width:${piece.width}%`} />
+              ))
+            }
+          </div>
+          <div class="hours">
+            <span class="hour-labels" data-hours>
+              {band.hours.map(({ hour, left }) => <span style={`left:${left}%`}>{hourLabel(hour)}</span>)}
+            </span>
+            <span class="now" data-now>Now</span>
+          </div>
+        </div>
+      </div>
     </div>
+
+    <svg class="icons" aria-hidden="true">
+      <symbol id="demo-icon-sit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="7.5" y="3" width="9" height="6.5" rx="1.6"></rect>
+        <path d="M10 9.5v3.5M14 9.5v3.5M6.5 13h11v3h-11zM7.5 16v5M16.5 16v5M7.5 18.6h9"></path>
+      </symbol>
+      <symbol id="demo-icon-stand" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="12" cy="4" r="2.2"></circle>
+        <path d="M9.2 7.2h5.6c1 0 1.7.7 1.7 1.7v5.3c0 .9-1.3.9-1.3 0v-4.4h-.5v11.3c0 1.2-1.8 1.2-1.8 0v-6.3h-1.8v6.3c0 1.2-1.8 1.2-1.8 0V9.8h-.5v4.4c0 .9-1.3.9-1.3 0V8.9c0-1 .7-1.7 1.7-1.7z"></path>
+      </symbol>
+      <symbol id="demo-icon-max" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 4h12M12 20.5V8M7 13l5-5 5 5"></path>
+      </symbol>
+      <symbol id="demo-icon-min" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3.5V16M7 11l5 5 5-5M6 20h12"></path>
+      </symbol>
+    </svg>
+  </div>
+
+  <div class="caption">
+    <p>A workday, sped up. Tap a position or hold an arrow to take over.</p>
+    <!-- Shown by the script, which is what plays the day. -->
+    <button type="button" class="playback" data-playback hidden>Pause</button>
   </div>
 
   <span class="sr-only" role="status" data-status></span>
 </div>
 
 <style>
-  /* The demo keeps the app's dark look in both site themes: it is a picture of
-     the app, like the screenshots further down. */
-  .demo {
-    --ui-fg: #f5f5f7;
-    --ui-muted: rgb(235 235 245 / 0.56);
-    --ui-fill: rgb(255 255 255 / 0.09);
-    --ui-blue: #0a84ff;
+  /* The stage looks the same in both site themes: it is a picture of the app,
+     like the screenshots further down. */
+  .stage {
+    /* About where the wall meets the floor. */
+    --wall-end: 85%;
+    --ui-fg: #f2f3f7;
+    --ui-muted: rgb(235 238 248 / 0.62);
+    --ui-fill: rgb(255 255 255 / 0.1);
+    --standing: #0091ff;
+    --sitting: #ff9230;
+    --away: #5c5e69;
 
     position: relative;
     isolation: isolate;
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: end;
-    gap: 0.25rem;
-    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    padding-bottom: 1.5rem;
     /* clip, not hidden: a hidden box still scrolls when a button inside takes focus. */
     overflow: clip;
-    border: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 1.75rem;
-    background: linear-gradient(160deg, #10131c 0%, #07080c 60%);
-    box-shadow:
-      0 50px 90px -50px rgb(10 90 220 / 0.55),
-      0 30px 60px -40px rgb(0 0 0 / 0.6);
+    background: linear-gradient(var(--wall-top), var(--wall-bottom) var(--wall-end));
     color: var(--ui-fg);
     user-select: none;
     -webkit-user-select: none;
   }
 
-  .demo-glow {
+  .icons {
     position: absolute;
-    z-index: -1;
-    inset: -30% -10% auto auto;
-    width: 80%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(10 132 255 / 0.4), transparent);
-    filter: blur(10px);
+    width: 0;
+    height: 0;
   }
 
-  .demo-scene svg {
-    display: block;
-    width: 100%;
+  /* The room fills the space beside the popover, standing on the stage's edge. */
+  .room {
+    position: absolute;
+    z-index: -1;
+    bottom: 0;
+    left: 0.75rem;
+    width: calc(100% - 27rem);
     height: auto;
+    overflow: visible;
+  }
+  .sunlight {
+    fill: var(--sun);
+    opacity: var(--sun-strength);
+    transform: translateX(calc((0.5 - var(--crossed)) * 150px));
+  }
+  .skirting {
+    fill: color-mix(in srgb, var(--wall-bottom) 82%, #fff);
+  }
+  .floor {
+    fill: color-mix(in srgb, var(--wall-bottom) 45%, #3a3038);
+  }
+  .lamplight {
+    opacity: var(--lamp);
+  }
+  .chair {
+    transition: transform 1.6s cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  .chair[data-aside] {
+    transform: translateX(87px);
   }
 
   .rail {
-    stroke: rgb(255 255 255 / 0.2);
-    stroke-width: 1.5;
-  }
-  .floor {
-    stroke: rgb(255 255 255 / 0.16);
-    stroke-width: 1.5;
-    stroke-linecap: round;
+    stroke: rgb(255 255 255 / 0.5);
+    stroke-width: 0.8;
   }
   .guide {
-    stroke: var(--ui-blue);
-    stroke-width: 1.5;
-    stroke-dasharray: 2 2.5;
+    stroke: #fff;
+    stroke-width: 0.7;
+    stroke-dasharray: 1.4 1.8;
+    opacity: 0.8;
   }
   .marker {
-    fill: var(--ui-blue);
-    stroke: #07080c;
-    stroke-width: 1.5;
+    fill: #fff;
   }
   .tick line {
-    stroke: rgb(255 255 255 / 0.35);
-    stroke-width: 1.5;
+    stroke: rgb(255 255 255 / 0.8);
+    stroke-width: 0.8;
     stroke-linecap: round;
   }
   .tick text {
-    fill: rgb(235 235 245 / 0.5);
-    font-size: 9.5px;
+    fill: #fff;
+    font-size: 5px;
     font-weight: 600;
-    transition: fill 0.3s ease;
+    opacity: 0.8;
+    transition: opacity 0.3s ease;
   }
   .tick[data-active] text {
-    fill: var(--ui-fg);
+    opacity: 1;
   }
 
-  .demo-app {
-    display: grid;
-    gap: 0.5rem;
-    align-self: start;
-    min-width: 0;
-  }
-
-  .demo-menubar {
+  .menubar {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.6rem;
-    height: 1.75rem;
-    padding: 0 0.6rem 0 0.25rem;
-    border-radius: 0.6rem;
-    background: rgb(255 255 255 / 0.07);
-    font-size: 0.75rem;
-    font-weight: 600;
+    align-self: stretch;
+    gap: 0.5rem;
+    height: 2.1rem;
+    padding: 0 1.1rem;
+    background: rgb(12 18 34 / 0.34);
+    font-size: 0.8rem;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .demo-menubar svg {
-    width: 0.95rem;
-    height: 0.95rem;
-    flex: none;
+  .menus {
+    display: flex;
+    gap: 1.1rem;
+    margin-right: auto;
   }
-  .demo-menuitem {
+  .menus strong {
+    font-weight: 700;
+  }
+  .menuitem {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    margin-right: auto;
-    padding: 0.15rem 0.5rem;
-    border-radius: 0.4rem;
-    background: rgb(255 255 255 / 0.16);
+    gap: 0.4rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 0.5rem;
+    background: rgb(255 255 255 / 0.22);
+  }
+  .menuitem svg {
+    width: 1.35rem;
+    height: auto;
+  }
+  .menuclock {
+    min-width: 4.4rem;
+    text-align: right;
   }
 
-  .demo-popover {
-    padding: 0 0.85rem 0.9rem;
-    border: 1px solid rgb(255 255 255 / 0.14);
-    border-radius: 1.1rem;
-    background: rgb(30 30 32 / 0.92);
-    box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.8);
-    backdrop-filter: blur(20px);
+  .popover {
+    width: 25rem;
+    max-width: calc(100% - 1.5rem);
+    margin-right: 1.25rem;
+    padding: 0 1rem 1rem;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 1.4rem;
+    background: rgb(27 31 42 / 0.88);
+    box-shadow: 0 24px 60px -18px rgb(5 10 30 / 0.65);
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
   }
 
-  .demo-head {
+  .head {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    margin: 0 -0.85rem;
-    padding: 0.7rem 0.85rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.1);
-    font-size: 0.8rem;
+    gap: 0.5rem;
+    margin: 0 -1rem;
+    padding: 0.5rem 0.9rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+    font-size: 0.85rem;
   }
-  .demo-head svg {
-    width: 1.15rem;
-    height: 1.15rem;
+  .head > svg {
+    width: 0.95rem;
+    height: 0.95rem;
   }
-  .demo-head strong {
+  .head strong {
     flex: 1;
     font-weight: 700;
   }
+  .dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: #30d158;
+  }
+  .gear {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.4);
+  }
+  .gear svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
 
-  .demo-height {
+  .height {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.9rem 0 0.8rem;
+    padding: 0.85rem 0 0.7rem;
   }
-  .demo-readout {
-    font-size: clamp(1.25rem, 5vw, 1.6rem);
+  .readout {
+    font-size: 1.7rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
-
-  .demo-round {
+  .arrow {
     display: grid;
     place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: 50%;
-    background: var(--ui-fill);
+    background: rgb(0 0 0 / 0.42);
     color: var(--ui-fg);
     touch-action: manipulation;
     -webkit-touch-callout: none;
-    transition:
-      background-color 0.2s ease,
-      transform 0.2s var(--ease-out);
+    transition: background-color 0.2s ease;
   }
-  .demo-round svg {
-    width: 1.05rem;
-    height: 1.05rem;
+  .arrow svg {
+    width: 1.15rem;
+    height: 1.15rem;
   }
-  .demo-round:hover {
-    background: rgb(255 255 255 / 0.16);
+  .arrow:hover {
+    background: rgb(255 255 255 / 0.2);
   }
-  .demo-round:active {
-    background: var(--ui-blue);
-    transform: scale(0.94);
+  .arrow:active {
+    background: var(--standing);
   }
 
-  .demo-cards {
+  .positions-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.45rem;
+    color: var(--ui-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .positions-title svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0.2rem;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.4);
+    color: var(--ui-fg);
+  }
+
+  .cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.4rem;
+    gap: 0.6rem;
   }
-
-  .demo-card {
+  .card {
     --progress: 0%;
     display: grid;
     justify-items: center;
-    gap: 0.1rem;
-    padding: 0.7rem 0.1rem 0.6rem;
+    gap: 0.15rem;
+    padding: 0.75rem 0.1rem 0.65rem;
     border: 1.5px solid transparent;
-    border-radius: 0.8rem;
-    background: linear-gradient(to top, var(--ui-blue) var(--progress), var(--ui-fill) var(--progress));
+    border-radius: 0.9rem;
+    background: linear-gradient(to top, #0a63d1 var(--progress), var(--ui-fill) var(--progress)) border-box;
     color: var(--ui-fg);
     touch-action: manipulation;
-    transition:
-      border-color 0.25s ease,
-      transform 0.25s var(--ease-out);
+    transition: border-color 0.25s ease;
   }
-  .demo-card svg {
-    width: 1.15rem;
-    height: 1.15rem;
+  .card svg {
+    width: 1.25rem;
+    height: 1.25rem;
     margin-bottom: 0.15rem;
   }
-  .demo-card:hover {
-    border-color: rgb(255 255 255 / 0.22);
+  .card:hover {
+    border-color: rgb(255 255 255 / 0.28);
   }
-  .demo-card:active {
-    transform: scale(0.96);
+  .card.is-moving {
+    border-color: var(--standing);
+    box-shadow: 0 0 20px -5px var(--standing);
   }
-  .demo-card.is-moving {
-    border-color: var(--ui-blue);
-    box-shadow: 0 0 22px -6px var(--ui-blue);
+  .card-name {
+    font-size: 0.76rem;
+    font-weight: 600;
   }
-
-  .demo-card-name {
-    font-size: 0.72rem;
-    font-weight: 700;
-  }
-  .demo-card-height {
+  .card-height {
     color: var(--ui-muted);
-    font-size: 0.64rem;
+    font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .when-moving {
     display: none;
-    color: #ff7ab2;
+    color: #ff8d98;
   }
   .when-moving::before {
     content: "";
     display: inline-block;
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-right: 0.25rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.3rem;
     border-radius: 1.5px;
     background: currentColor;
   }
@@ -441,44 +637,284 @@ const tickY = (height: number) => FLOOR - height * SCALE;
   .is-moving .when-moving {
     display: inline;
   }
-  .is-moving .demo-card-height {
+  .is-moving .card-height {
     color: var(--ui-fg);
   }
 
-  .demo :focus-visible {
+  .today {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    border-radius: 1rem;
+    background: rgb(255 255 255 / 0.06);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .row.day {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+
+  .dial {
+    /* Grey while the coach's count is paused. */
+    --arc: var(--ui-muted);
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .dial[data-posture="sit"],
+  .dial.split {
+    --arc: var(--sitting);
+  }
+  .dial[data-posture="stand"] {
+    --arc: var(--standing);
+  }
+  .dial circle {
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: center;
+  }
+  .track {
+    stroke: rgb(255 255 255 / 0.15);
+  }
+  .arc {
+    stroke: var(--arc);
+    stroke-dasharray: var(--share) 200;
+  }
+  /* Standing takes what sitting leaves, with a gap at both ends for the round caps. */
+  .split .arc {
+    stroke-dasharray: max(0px, calc((var(--share) - 7) * 1px)) 200;
+    stroke-dashoffset: -3.5;
+  }
+  .rest {
+    stroke: var(--standing);
+    stroke-dasharray: max(0px, calc((93 - var(--share)) * 1px)) 200;
+    stroke-dashoffset: calc((var(--share) + 3.5) * -1px);
+  }
+  .split[data-single] .rest {
+    display: none;
+  }
+  .dial-icon {
+    position: absolute;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .coach {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .coach strong {
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+  .coach span {
+    color: var(--ui-muted);
+  }
+
+  .round {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.95rem;
+    height: 1.95rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.62);
+    color: #fff;
+  }
+  .round svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.3));
+  }
+
+  .totals {
+    display: grid;
+    flex: 1;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  .totals div {
+    display: grid;
+    grid-template-columns: 5.3rem 1fr;
+  }
+  .totals dt {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ui-muted);
+  }
+  .totals i {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 2px;
+  }
+  .totals dd {
+    font-weight: 600;
+  }
+
+  /* The band's pieces come from the script too, which Astro's scoping misses. */
+  .stage :global(i[data-posture="stand"]) {
+    background: var(--standing);
+  }
+  .stage :global(i[data-posture="sit"]) {
+    background: var(--sitting);
+  }
+  .stage :global(i[data-posture="away"]) {
+    background: var(--away);
+  }
+  .band {
+    margin-top: 0.55rem;
+  }
+  .pieces {
+    position: relative;
+    height: 1.15rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  }
+  .pieces :global(i) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 3px;
+    box-shadow: inset -0.5px 0 rgb(27 31 42 / 0.9);
+  }
+  .hours {
+    position: relative;
+    height: 1.1rem;
+    margin-top: 0.2rem;
+    color: var(--ui-muted);
+    font-size: 0.68rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .hour-labels :global(span) {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+  .hour-labels :global(span:first-child) {
+    transform: none;
+  }
+  .now {
+    position: absolute;
+    right: 0;
+  }
+
+  .caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.25rem;
+    margin-top: 0.75rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+  .playback {
+    flex: none;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-fg) 9%, transparent);
+    color: var(--color-fg);
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+  }
+  .playback:hover {
+    background: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  }
+
+  .stage :focus-visible {
     outline-color: #fff;
   }
 
-  /* Phones: the desk on top, the controls under the thumb. */
+  /* Without room side by side, the popover goes under the desk. */
+  @media (max-width: 56rem) {
+    .stage {
+      --wall-end: 45%;
+      align-items: center;
+      gap: 0;
+      padding-bottom: 0.75rem;
+    }
+    .menubar {
+      order: -2;
+    }
+    .room {
+      position: static;
+      order: -1;
+      width: min(100% - 1rem, 34rem);
+      margin: 0.5rem auto 0;
+    }
+    .popover {
+      margin: 0;
+    }
+  }
+
   @media (max-width: 30rem) {
-    .demo {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.75rem;
+    .stage {
+      border-radius: 1.4rem;
     }
-    .demo-scene {
-      width: min(100%, 16rem);
-      margin-inline: auto;
+    .menus span {
+      display: none;
+    }
+    .popover {
+      padding-inline: 0.75rem;
+    }
+    .head {
+      margin-inline: -0.75rem;
+    }
+    .cards {
+      gap: 0.4rem;
+    }
+    .tick text {
+      font-size: 6.5px;
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .demo-glow {
-      animation: demo-drift 14s ease-in-out infinite alternate;
-    }
-  }
-
-  @keyframes demo-drift {
-    to {
-      transform: translate(-35%, 30%) scale(1.15);
+  @media (prefers-reduced-motion: reduce) {
+    .chair {
+      transition: none;
     }
   }
 </style>
 
 <script>
+  import {
+    counted,
+    DAY_END,
+    DAY_START,
+    duration,
+    GOAL,
+    layOutBand,
+    LUNCH,
+    MAX,
+    MIN,
+    OPENING,
+    roomLight,
+    SIT,
+    STAND,
+    STANDING_FROM,
+    total,
+  } from "../../lib/desk-day";
+  import type { Piece, Posture } from "../../lib/desk-day";
+
+  // Minutes of the day that pass in a second.
+  const SPEED = 8;
   // Centimetres per second while an arrow is held.
   const HOLD_SPEED = 24;
-  // How long the demo rests between the moves it makes by itself.
-  const REST = 2600;
+  // How long the day waits before it starts, and after the visitor moved the desk.
+  const OPENING_REST = 1400;
+  const VISITOR_REST = 2500;
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -492,159 +928,325 @@ const tickY = (height: number) => FLOOR - height * SCALE;
     return cruise * (t - RAMP / 2);
   }
 
-  function setUpDeskDemo(root: HTMLElement) {
-    const min = Number(root.dataset.min);
-    const max = Number(root.dataset.max);
-    const scale = Number(root.dataset.scale);
-    let height = Number(root.dataset.start);
+  interface Move {
+    from: number;
+    target: number;
+    elapsed: number;
+    length: number;
+    byVisitor: boolean;
+    card: HTMLElement;
+  }
 
-    // Heights follow the visitor's number format, as the app follows the Mac's.
+  function setUpDeskDemo(root: HTMLElement) {
+    const find = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+    const stage = find<HTMLElement>("[data-stage]");
+    const desk = find<SVGGElement>("[data-desk]");
+    const marker = find<SVGGElement>("[data-marker]");
+    const chair = find<SVGGElement>("[data-chair]");
+    const ring = find<HTMLElement>("[data-ring]");
+    const ringIcon = find<SVGUseElement>("[data-ring-icon]");
+    const split = find<HTMLElement>("[data-split]");
+    const pieceRow = find<HTMLElement>("[data-pieces]");
+    const hourRow = find<HTMLElement>("[data-hours]");
+    const nowLabel = find<HTMLElement>("[data-now]");
+    const playback = find<HTMLButtonElement>("[data-playback]");
+    const status = find<HTMLElement>("[data-status]");
+    const clockLabel = find<HTMLElement>("[data-clock]");
+    const countLabel = find<HTMLElement>("[data-count]");
+    const nextLabel = find<HTMLElement>("[data-next]");
+    const readouts = root.querySelectorAll<HTMLElement>("[data-readout]");
+    const ticks = root.querySelectorAll<SVGGElement>("[data-tick]");
+    const cards = root.querySelectorAll<HTMLButtonElement>("[data-target]");
+    const holds = root.querySelectorAll<HTMLButtonElement>("[data-hold]");
+    const totals = root.querySelectorAll<HTMLElement>("[data-total]");
+
+    // Heights and times follow the visitor's own formats, as the app follows
+    // the Mac's. The words stay in the page's English.
     const number = new Intl.NumberFormat(undefined, {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     });
-    const label = (cm: number) => `${number.format(cm)} cm`;
-
-    const readouts = root.querySelectorAll<HTMLElement>("[data-readout]");
-    const desk = root.querySelector<SVGGElement>("[data-desk]")!;
-    const marker = root.querySelector<SVGGElement>("[data-marker]")!;
-    const ticks = root.querySelectorAll<SVGGElement>("[data-tick]");
-    const cards = root.querySelectorAll<HTMLButtonElement>("[data-target]");
-    const holds = root.querySelectorAll<HTMLButtonElement>("[data-hold]");
-    const status = root.querySelector<HTMLElement>("[data-status]")!;
+    const heightText = (cm: number) => `${number.format(cm)} cm`;
+    const timeFormat = (options: Intl.DateTimeFormatOptions) => {
+      const format = new Intl.DateTimeFormat(undefined, options);
+      return (time: number) => format.format(new Date(2026, 0, 5, 0, Math.floor(time + 0.001)));
+    };
+    const clock = timeFormat({ hour: "numeric", minute: "2-digit" });
+    const clockWithSeconds = timeFormat({ hour: "numeric", minute: "2-digit", second: "2-digit" });
+    const hourName = timeFormat({ hour: "numeric" });
 
     root
       .querySelectorAll<HTMLElement>("[data-height]")
-      .forEach((element) => (element.textContent = label(Number(element.dataset.height))));
+      .forEach((element) => (element.textContent = heightText(Number(element.dataset.height))));
 
-    function render() {
-      const text = label(height);
-      readouts.forEach((element) => (element.textContent = text));
-      const offset = `translate(0 ${(max - height) * scale})`;
+    let height = SIT;
+    let pieces: Piece[] = OPENING.map((piece) => ({ ...piece }));
+    let playing = !reducedMotion.matches;
+    let backFromLunch = false;
+    // The minutes already counted when the visitor last stopped one of the
+    // coach's moves. The next one comes a whole interval after them.
+    let skippedAt = 0;
+    let move: Move | null = null;
+    let driving = 0;
+    let rest = OPENING_REST;
+    let onScreen = false;
+    let frame = 0;
+    let last = 0;
+
+    const now = () => pieces[pieces.length - 1].end;
+    const deskPosture = () => (height < STANDING_FROM ? "sit" : "stand");
+    const dayIsOver = () => now() >= DAY_END;
+    const goalFor = (posture: "sit" | "stand") => skippedAt + GOAL[posture];
+    const isAway = () => !backFromLunch && now() >= LUNCH.start && now() < LUNCH.end;
+
+    // MARK: Drawing
+
+    function setText(element: Element, text: string) {
+      if (element.textContent !== text) element.textContent = text;
+    }
+
+    /** Gives a row the right number of children, and lets `update` fill each. */
+    function fill<T>(row: HTMLElement, tag: string, items: T[], update: (child: HTMLElement, item: T) => void) {
+      while (row.children.length > items.length) row.lastElementChild!.remove();
+      while (row.children.length < items.length) row.append(document.createElement(tag));
+      items.forEach((item, i) => update(row.children[i] as HTMLElement, item));
+    }
+
+    function renderDesk() {
+      readouts.forEach((element) => setText(element, heightText(height)));
+      const offset = `translate(0 ${MAX - height})`;
       desk.setAttribute("transform", offset);
       marker.setAttribute("transform", offset);
+      chair.toggleAttribute("data-aside", deskPosture() === "stand");
       ticks.forEach((tick) =>
         tick.toggleAttribute("data-active", Math.abs(Number(tick.dataset.tick) - height) < 0.05),
       );
     }
 
-    let frame = 0;
-    let movingCard: HTMLButtonElement | null = null;
+    function renderDay() {
+      const time = now();
+      setText(clockLabel, clock(time));
 
-    function stop() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      if (movingCard) {
-        movingCard.classList.remove("is-moving");
-        movingCard.style.removeProperty("--progress");
-        movingCard = null;
-      }
+      const light = roomLight(time);
+      stage.style.setProperty("--wall-top", light.top);
+      stage.style.setProperty("--wall-bottom", light.bottom);
+      stage.style.setProperty("--sun", light.sun);
+      stage.style.setProperty("--sun-strength", String(light.strength));
+      stage.style.setProperty("--lamp", String(light.lamp));
+      stage.style.setProperty("--crossed", String(light.crossed));
+
+      const posture = deskPosture();
+      const away = isAway();
+      const goal = goalFor(posture);
+      const minutes = counted(pieces, posture);
+      const verb = posture === "sit" ? "Sitting" : "Standing";
+      const next = posture === "sit" ? "Stand" : "Sit";
+      // The unit is said once while both are under an hour, as in the app.
+      const count = goal < 60 ? Math.floor(minutes + 0.001) : duration(minutes);
+      setText(countLabel, `${verb} for ${count} / ${duration(goal)}`);
+      setText(
+        nextLabel,
+        away ? "Paused while you're away" : `${next} at ${clockWithSeconds(time + goal - minutes)}`,
+      );
+      ring.dataset.posture = away ? "away" : posture;
+      ring.style.setProperty("--share", String(Math.min(1, minutes / goal) * 100));
+      ringIcon.setAttribute("href", `#demo-icon-${posture}`);
+
+      const sat = total(pieces, "sit");
+      const stood = total(pieces, "stand");
+      totals.forEach((element) =>
+        setText(element, duration(total(pieces, element.dataset.total as Posture))),
+      );
+      // A single posture so far is a full ring of its colour.
+      const single = sat < 1 || stood < 1;
+      split.toggleAttribute("data-single", single);
+      split.style.setProperty("--share", String(single ? 107 : (sat / (sat + stood)) * 100));
+      split.style.setProperty("--arc", single && stood > sat ? "var(--standing)" : "var(--sitting)");
+
+      const band = layOutBand(pieces);
+      fill(pieceRow, "i", band.pieces, (child, piece) => {
+        child.dataset.posture = piece.posture;
+        child.style.left = `${piece.left}%`;
+        child.style.width = `${piece.width}%`;
+      });
+      fill(hourRow, "span", band.hours, (child, { hour, left }) => {
+        setText(child, hourName(hour));
+        child.style.left = `${left}%`;
+      });
+      nowLabel.hidden = !band.showsNow;
+
+      setText(playback, dayIsOver() ? "Play the day again" : playing ? "Pause" : "Play");
     }
 
     function announce() {
-      status.textContent = `Desk at ${label(height)}`;
+      status.textContent = `Desk at ${heightText(height)}`;
+    }
+
+    // MARK: The day
+
+    /** Starts a piece of the day, unless the day is already in that posture. */
+    function enter(posture: Posture) {
+      const time = now();
+      const current = pieces[pieces.length - 1];
+      if (current.posture === posture) return;
+      // A posture passed through while the clock stood still leaves no trace.
+      if (current.end === current.start && pieces.length > 1) {
+        pieces.pop();
+        if (pieces[pieces.length - 1].posture === posture) return;
+      } else if (current.end === current.start) {
+        current.posture = posture;
+        return;
+      }
+      pieces.push({ posture, start: time, end: time });
+    }
+
+    function setHeight(cm: number) {
+      const before = deskPosture();
+      height = Math.min(MAX, Math.max(MIN, cm));
+      if (deskPosture() !== before) skippedAt = 0;
+      if (!isAway()) enter(deskPosture());
+      renderDesk();
+    }
+
+    /** Lets the clock run on, up to the next thing that happens. */
+    function passTime(minutes: number) {
+      const start = now();
+      const posture = deskPosture();
+      const away = isAway();
+      let until = Math.min(DAY_END, start + minutes);
+      if (away) {
+        until = Math.min(until, LUNCH.end);
+      } else {
+        until = Math.min(until, start + goalFor(posture) - counted(pieces, posture));
+        if (!backFromLunch && start < LUNCH.start) until = Math.min(until, LUNCH.start);
+      }
+      pieces[pieces.length - 1].end = Math.max(start, until);
+
+      if (isAway()) {
+        enter("away");
+      } else if (away) {
+        enter(posture);
+      } else if (counted(pieces, posture) >= goalFor(posture) - 0.001 && !dayIsOver()) {
+        startMove(posture === "sit" ? STAND : SIT, false);
+      }
+    }
+
+    // MARK: Moving
+
+    function stop() {
+      driving = 0;
+      if (!move) return;
+      move.card.classList.remove("is-moving");
+      move.card.style.removeProperty("--progress");
+      move = null;
     }
 
     /** Glides to a saved height. The card fills up as the desk gets there. */
-    function moveTo(target: number, card: HTMLButtonElement, byVisitor: boolean) {
+    function startMove(target: number, byVisitor: boolean) {
       stop();
-      const from = height;
-      const distance = Math.abs(target - from);
+      const distance = Math.abs(target - height);
       if (distance < 0.05) return;
 
       if (reducedMotion.matches) {
-        height = target;
-        render();
-        announce();
-        return;
-      }
-
-      const duration = 400 + distance * 40;
-      const started = performance.now();
-      movingCard = card;
-      card.classList.add("is-moving");
-
-      const step = (now: number) => {
-        const t = Math.min(1, (now - started) / duration);
-        const eased = glide(t);
-        height = from + (target - from) * eased;
-        card.style.setProperty("--progress", `${eased * 100}%`);
-        render();
-        if (t < 1) {
-          frame = requestAnimationFrame(step);
-          return;
-        }
-        stop();
+        setHeight(target);
+        renderDay();
         if (byVisitor) announce();
-        else rest();
-      };
-      frame = requestAnimationFrame(step);
-    }
-
-    /** Drives the desk while an arrow is held, like the app's own arrows. */
-    function drive(direction: number) {
-      stop();
-      if (reducedMotion.matches) {
-        height = Math.min(max, Math.max(min, height + direction));
-        render();
         return;
       }
-      let last = performance.now();
-      const step = (now: number) => {
-        const travelled = (direction * HOLD_SPEED * (now - last)) / 1000;
-        height = Math.min(max, Math.max(min, height + travelled));
-        last = now;
-        render();
-        frame = height > min && height < max ? requestAnimationFrame(step) : 0;
-      };
-      frame = requestAnimationFrame(step);
+
+      const card = [...cards].find((card) => Number(card.dataset.target) === target)!;
+      card.classList.add("is-moving");
+      move = { from: height, target, elapsed: 0, length: 400 + distance * 45, byVisitor, card };
+      wake();
     }
 
-    // Until someone touches it, the demo moves between Stand and Sit by itself.
-    let selfRunning = !reducedMotion.matches;
-    let onScreen = false;
-    let timer = 0;
-    let turn = 0;
-    const tour = ["stand", "sit"].map(
-      (id) => root.querySelector<HTMLButtonElement>(`[data-position="${id}"]`)!,
-    );
-
-    function rest(delay = REST) {
-      window.clearTimeout(timer);
-      if (!selfRunning || !onScreen || document.hidden) return;
-      timer = window.setTimeout(() => {
-        const card = tour[turn++ % tour.length];
-        moveTo(Number(card.dataset.target), card, false);
-      }, delay);
-    }
-
+    /** The visitor takes the desk: they're at it, whatever the clock says. */
     function takeOver() {
-      selfRunning = false;
-      window.clearTimeout(timer);
+      if (isAway()) backFromLunch = true;
+      if (move && !move.byVisitor) skippedAt = counted(pieces, deskPosture());
+      rest = VISITOR_REST;
     }
 
-    root.addEventListener("pointerdown", takeOver);
-    root.addEventListener("keydown", takeOver);
+    // MARK: Frames
+
+    const dayRuns = () => playing && onScreen && !dayIsOver();
+
+    function step(time: number) {
+      frame = 0;
+      // A frame after a pause in drawing carries on from where it stopped.
+      const passed = Math.min(50, time - last);
+      last = time;
+
+      if (driving) {
+        setHeight(height + (driving * HOLD_SPEED * passed) / 1000);
+        renderDay();
+      } else if (move && (move.byVisitor || playing)) {
+        move.elapsed += passed;
+        const t = Math.min(1, move.elapsed / move.length);
+        move.card.style.setProperty("--progress", `${glide(t) * 100}%`);
+        setHeight(move.from + (move.target - move.from) * glide(t));
+        if (t === 1) {
+          if (move.byVisitor) announce();
+          stop();
+        }
+        renderDay();
+      } else if (dayRuns()) {
+        if (rest > 0) rest -= passed;
+        else passTime((passed / 1000) * SPEED);
+        renderDay();
+      }
+      wake();
+    }
+
+    /** Asks for the next frame, while there is something to draw. */
+    function wake() {
+      const moving = driving || (move && (move.byVisitor || playing));
+      if (frame || document.hidden || !onScreen || !(moving || dayRuns())) return;
+      frame = requestAnimationFrame((time) => {
+        // The first frame after a rest has no time before it.
+        if (performance.now() - last > 100) last = time;
+        step(time);
+      });
+    }
 
     new IntersectionObserver(
       ([entry]) => {
         onScreen = entry.isIntersecting;
-        if (onScreen && !frame) rest(1400);
-        else window.clearTimeout(timer);
+        wake();
       },
-      { threshold: 0.4 },
-    ).observe(root);
-    document.addEventListener("visibilitychange", () => {
-      if (!frame) rest(1400);
+      { threshold: 0.2 },
+    ).observe(stage);
+    document.addEventListener("visibilitychange", wake);
+
+    // MARK: Controls
+
+    playback.hidden = false;
+    playback.addEventListener("click", () => {
+      if (dayIsOver()) {
+        stop();
+        backFromLunch = false;
+        skippedAt = 0;
+        height = SIT;
+        pieces = [{ posture: "sit", start: DAY_START, end: DAY_START }];
+        playing = true;
+        renderDesk();
+      } else {
+        playing = !playing;
+      }
+      rest = 0;
+      renderDay();
+      wake();
     });
 
     cards.forEach((card) =>
       card.addEventListener("click", () => {
-        if (card === movingCard) {
+        takeOver();
+        if (card === move?.card) {
           stop();
           announce();
+          wake();
         } else {
-          moveTo(Number(card.dataset.target), card, true);
+          startMove(Number(card.dataset.target), true);
         }
       }),
     );
@@ -655,13 +1257,23 @@ const tickY = (height: number) => FLOOR - height * SCALE;
       const press = () => {
         if (held) return;
         held = true;
-        drive(direction);
+        takeOver();
+        stop();
+        if (reducedMotion.matches) {
+          setHeight(height + direction);
+          renderDay();
+        } else {
+          driving = direction;
+          wake();
+        }
       };
       const release = () => {
         if (!held) return;
         held = false;
+        rest = VISITOR_REST;
         stop();
         announce();
+        wake();
       };
 
       button.addEventListener("pointerdown", (event) => {
@@ -680,7 +1292,8 @@ const tickY = (height: number) => FLOOR - height * SCALE;
       button.addEventListener("blur", release);
     });
 
-    render();
+    renderDesk();
+    renderDay();
   }
 
   document.querySelectorAll<HTMLElement>("[data-desk-demo]").forEach(setUpDeskDemo);
