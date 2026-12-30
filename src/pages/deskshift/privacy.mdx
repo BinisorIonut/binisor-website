@@ -1,61 +1,71 @@
 ---
 layout: ../../layouts/Base.astro
-title: "DeskShift — Privacy Policy"
-description: "DeskShift doesn't track you or run analytics. It collects nothing on its own — the only data it ever sends is the feedback you choose to submit and an anonymous daily App Store version check. Your desk statistics stay on your Mac; your settings stay on your device and in your own private iCloud."
+title: "DeskShift Privacy Policy"
+description: "DeskShift doesn't track you or run analytics. The only data it ever sends is the feedback you choose to submit and, on the Mac, an anonymous daily App Store version check. Your settings and statistics stay on your devices and in your own private iCloud."
 ---
 
 <div class="prose-content space-y-6 text-base leading-relaxed">
 
-# DeskShift — Privacy Policy
+# DeskShift Privacy Policy
 
-<p class="text-sm text-(--color-muted)">Last updated: 2026-11-26</p>
+<p class="text-sm text-(--color-muted)">Last updated: 2026-12-30</p>
+
+This policy covers DeskShift 2.0 on the Mac, iPhone and Apple Watch. DeskShift 1.5 runs on the Mac only: it keeps your statistics on that Mac, and their finest details for 13 months unless you choose otherwise.
 
 ## In short
 
 - I don't collect personal information automatically.
 - I don't run analytics, telemetry, or tracking of any kind.
-- I use Google Forms only when you explicitly send feedback or tap a "Love it" review button.
+- I use Google Forms only when you explicitly send feedback or tap a button that opens DeskShift's review page on the App Store.
 - Your app preferences and settings stay on your device and, when iCloud is available, in your own private iCloud.
-- Your desk statistics stay on your Mac only: they aren't synced to iCloud or sent anywhere.
+- Your desk statistics stay on your devices and, when iCloud is available, in your own private iCloud, so your Mac and your iPhone can show each other's days. They are never sent to me.
+- Bluetooth talks only to your desk, and between your own Mac and iPhone to hand the desk over.
 
 That's the whole story. The sections below are the long version.
 
 ## What DeskShift stores and syncs via iCloud
 
-DeskShift stores its data on your device. When iCloud is available, that data syncs to **your own private iCloud container**, so it stays in step across every Mac signed in to your Apple ID. If iCloud is unavailable, DeskShift falls back to local-only storage on that Mac.
+DeskShift stores its data on your device. When iCloud is available, that data syncs to **your own private iCloud container**, so it stays in step across every Mac and iPhone signed in to your Apple ID. If iCloud is unavailable, DeskShift falls back to local-only storage on that device.
 
 DeskShift stores and syncs the following:
 
 - The desks you've paired and their calibration.
 - Your presets and preferences.
-- A trial anchor so your 14-day trial doesn't restart when you reinstall or set up another Mac. **No purchase record is stored or synced** — StoreKit alone knows whether you've bought Pro.
+- A trial anchor so your 14-day trial doesn't restart when you reinstall or set up another device.
 - Counters that help DeskShift avoid asking for a review at the wrong time or too often.
 
 This data:
 
 - Sits in your iCloud account, under your Apple ID.
 - Is accessible only to other devices signed in to the same Apple ID.
-- Is never visible to me — there's no server I operate.
+- Is never visible to me. There's no server I operate.
 
-## Statistics, kept only on your Mac
+Some things stay on the device they belong to and are never synced:
 
-DeskShift keeps a record of how you use your desk, to show it to you in its Statistics window:
+- The last purchase the App Store confirmed, in that device's own Keychain, so Pro keeps working while you're offline.
+- On the iPhone: its theme, the layout of its Control tab, its tips, and the desk's last height, which its widgets and controls show.
+- On the Apple Watch, which works through your iPhone: the last thing your iPhone told it, such as your desk's height and positions, the Posture Coach's next switch, and today's sitting and standing. The watch sends nothing anywhere else.
+
+## Statistics, on your devices and in your iCloud
+
+DeskShift keeps a record of how you use your desk, to show it to you in Settings → Statistics on the Mac, in the Statistics tab on the iPhone, and as today's numbers on the Apple Watch:
 
 - When you sat and stood, and the desk's heights.
 - How the desk moved and what moved it: the menu bar, a keyboard shortcut, a widget, Siri, the desk's own buttons, or the Posture Coach.
 - The Posture Coach's reminders and what became of them.
-- When your Mac was in use, locked, or asleep, so time away from the desk isn't counted as sitting.
+- When your Mac was in use, locked, or asleep, so time away from the desk isn't counted as sitting. The iPhone records only while it's connected to your desk.
 - Changes to the settings that shape these numbers, such as your standing goal.
-- A few technical details that keep the numbers right: when the desk connected and disconnected, when a display was connected, and DeskShift's version, the macOS version and your time zone each time DeskShift starts.
+- A few technical details that keep the numbers right: when the desk connected and disconnected, when a display was connected, and DeskShift's version, the system's version and your time zone each time DeskShift starts.
 
 This record:
 
-- Stays on your Mac, in DeskShift's own files. It is **not** synced to iCloud and is never sent to me or anyone else.
+- Is kept on the device that recorded it, in DeskShift's own files.
+- Is shared between your own devices through **your own private iCloud container**, when iCloud is available: each device copies its daily totals, the desk's moves, button taps and connections, its name (a Mac's computer name) and your standing goal. Only your devices can read it. It is never sent to me or anyone else.
 - Never includes what you type, the apps you use, or anything from your microphone.
-- Keeps its finest details (the desk's heights, your Mac's state and the Posture Coach's reminders) for 13 months, or for good if you choose. Everything else, such as the daily totals and the desk's moves, stays until you delete it.
-- Is included in your Mac's Time Machine backups, like the rest of your files.
+- Stays until you delete it. If you choose, its finest details (the desk's heights, your Mac's state and the Posture Coach's reminders) are kept for 13 months only.
+- Is included in your device's backups, like the rest of your files.
 
-You can pause recording, export everything as JSON and CSV files, or delete it all at any time from the menu at the foot of the Statistics window.
+You can pause recording, export everything as JSON and CSV files, or delete it all at any time, under **Recording and data**: on the Mac in Settings → Statistics, on the iPhone in the Statistics tab. Deleting also removes what that device shared through your iCloud. Your other devices keep their own.
 
 ## What DeskShift does *not* collect
 
@@ -67,21 +77,27 @@ You can pause recording, export everything as JSON and CSV files, or delete it a
 
 ## Bluetooth
 
-DeskShift uses Bluetooth Low Energy to talk to your standing desk. The connection is **local only** — between your device and the desk in your room. Nothing about your desk, your usage, or your movements is sent over the internet.
+DeskShift uses Bluetooth Low Energy to talk to your standing desk. The connection is **local only**, between your device and the desk in your room. Nothing about your desk, your usage, or your movements is sent over the internet.
 
-The system will ask you to grant Bluetooth permission the first time you scan. You can revoke this any time in **Settings → Privacy & Security → Bluetooth**.
+If you use DeskShift on both a Mac and an iPhone, the two also talk to each other over Bluetooth, directly and only when they're near each other, so that one can hand the desk to the other (a desk takes one device at a time). They exchange which device needs the desk, the desk's height, the Posture Coach's count, today's sitting and standing, and a proof that the other device is yours. The proof uses a key kept in **your iCloud Keychain**, which only your devices can read. None of this goes over the internet or to me.
+
+The system will ask you to grant Bluetooth permission the first time you scan. You can revoke this any time in **Settings → Privacy & Security → Bluetooth** (**System Settings** on the Mac).
 
 ## Notifications
 
-If you enable the Posture Coach, DeskShift uses local system notifications to remind you to switch positions. These notifications are generated on your device. Nothing is sent to me or to any server.
+If you enable the Posture Coach, DeskShift reminds you to switch positions: with local notifications on the Mac, and with a Live Activity on the iPhone's Lock Screen, which your Apple Watch can show too. All of them are generated on your devices. Nothing is sent to me or to any server.
 
-You can revoke notification permission any time in **Settings → Notifications → DeskShift**.
+You can revoke notification permission any time in **System Settings → Notifications → DeskShift** on the Mac, and turn off Live Activities in **Settings → Apps → DeskShift** on the iPhone.
 
 ## Posture Coach and your activity
 
-The Posture Coach can hold off while you're on a call, while your Mac is locked, or while you're away from it. To know that, DeskShift asks macOS three things: whether a microphone is in use, whether the screen is locked or off, and how long ago the keyboard, mouse, or trackpad was last used.
+On the Mac, the Posture Coach can hold off while you're on a call, while your Mac is locked, or while you're away from it. To know that, DeskShift asks macOS three things: whether a microphone is in use, whether the screen is locked or off, and how long ago the keyboard, mouse, or trackpad was last used.
 
 That is all it learns. DeskShift never accesses the microphone or any audio, and it never sees what you type or click. These checks happen on your Mac, and nothing about them is sent to me or to any server.
+
+## Widgets, controls, Siri and Shortcuts
+
+DeskShift's widgets, its controls and its actions for Siri and Shortcuts run on your devices. When you ask Siri, Apple handles your request as described in Apple's privacy policy, and DeskShift receives only the action, such as "move to Stand". None of this is sent to me.
 
 ## Feedback
 
@@ -91,21 +107,23 @@ DeskShift has an in-app feedback form. When you tap **Send Feedback**, the app s
 - The feedback text you typed.
 - Optional email address, if you typed one.
 - App version and build.
-- macOS version.
+- Operating system version.
 - Locale.
 - Pro/trial/free status.
 
-DeskShift also logs a small "Love it" row to the same Google Form when you tap a "Love it" review button. That row records where the tap came from and your Pro/trial/free status. This is not background analytics; it happens only after that explicit tap.
+DeskShift also logs a small "Love it" row to the same Google Form when you tap a button that opens DeskShift's review page on the App Store. That row records where the tap came from, the app version and build, your operating system version, your locale and your Pro/trial/free status. It has no email address and nothing you typed. This is not background analytics: it happens only after that explicit tap.
+
+DeskShift sometimes shows Apple's own rating prompt. Your rating goes to Apple, and DeskShift isn't told whether the prompt appeared or what you chose.
 
 Google operates Google Forms. I use it as a lightweight inbox for support and product feedback. Do not put sensitive information in the feedback form.
 
 ## App Store update checks
 
-DeskShift checks Apple's public iTunes Lookup API about once a day to see whether a newer App Store version exists. The request includes the DeskShift App Store ID and your storefront country, so the app compares against the version you can actually install. The result is stored locally and isn't synced. When a newer version is available, DeskShift shows a badge on its menu bar icon and one local notification.
+On the Mac, DeskShift checks Apple's public iTunes Lookup API about once a day to see whether a newer App Store version exists. The request includes the DeskShift App Store ID and your storefront country, so the app compares against the version you can actually install. The result is stored locally and isn't synced. When a newer version is available, DeskShift shows a badge on its menu bar icon and one local notification. The iPhone app doesn't make this check.
 
 ## Purchases
 
-The Free vs. Pro upgrade is handled by Apple through **In-App Purchase**, and DeskShift is sold through the **App Store**. Apple, not me, handles your payment, your Apple ID, and your billing history. StoreKit tells DeskShift whether you've purchased Pro — that's the purchase information the app uses to unlock features. I receive aggregated sales reports from Apple, the same way every App Store developer does. I do not receive your payment method or billing address from DeskShift.
+The Free vs. Pro upgrade is handled by Apple through **In-App Purchase**, and DeskShift is sold through the **App Store**. Apple, not me, handles your payment, your Apple ID, and your billing history. StoreKit tells DeskShift whether you've bought Pro, as a subscription or for life, and that's the purchase information the app uses to unlock features. I receive aggregated sales reports from Apple, the same way every App Store developer does. I do not receive your payment method or billing address from DeskShift.
 
 For Apple's handling of your purchase data, see [Apple's Privacy Policy](https://www.apple.com/legal/privacy/).
 
@@ -119,9 +137,9 @@ DeskShift is a utility for adults using a standing desk. It is not directed at c
 
 ## Your rights
 
-For app data stored by DeskShift, your data lives on your device and, when enabled, in your own iCloud — under your control. Your statistics never leave your Mac; **Delete All…** in the Statistics window removes them. For feedback you explicitly send through Google Forms, email me if you want a submitted feedback row deleted and include enough detail for me to find it.
+For app data stored by DeskShift, your data lives on your device and, when enabled, in your own iCloud, under your control. **Delete All…**, under Recording and data, removes a device's statistics. For feedback you explicitly send through Google Forms, email me if you want a submitted feedback row deleted and include enough detail for me to find it.
 
-If you want to wipe everything DeskShift has stored, uninstall the app and remove its data from iCloud in **Settings → Apple ID → iCloud → Manage Account Storage → DeskShift**.
+If you want to wipe everything DeskShift has stored, uninstall the app from each device and remove its data from iCloud: in **Settings → your name → iCloud → Storage** on the iPhone, or **System Settings → your name → iCloud → Manage** on the Mac.
 
 If you live in the EU, UK, California, or another region with privacy laws like GDPR or CCPA: those laws give you rights such as access, deletion, correction, and portability of personal data. For app data held by Apple (your Apple ID, purchase history, iCloud account), please contact Apple directly. For feedback you sent to me, email me.
 
