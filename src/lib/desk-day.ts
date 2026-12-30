@@ -21,6 +21,9 @@ export const STANDING_FROM = (SIT + STAND) / 2;
 // The Posture Coach's recommended intervals.
 export const GOAL = { sit: 45, stand: 15 };
 
+// The minutes to stand in a day: the standing goal.
+export const STANDING_GOAL = 90;
+
 const at = (hour: number, minute = 0) => hour * 60 + minute;
 
 export const DAY_START = at(9);
@@ -69,6 +72,28 @@ export function duration(minutes: number): string {
   const rest = whole % 60;
   if (!hours) return `${rest} min`;
   return rest ? `${hours} hr, ${rest} min` : `${hours} hr`;
+}
+
+/** "45m", "1h 15m", "2h", as the standing goal writes a length of time. */
+export function shortDuration(minutes: number): string {
+  const whole = Math.floor(minutes + 0.001);
+  const hours = Math.floor(whole / 60);
+  const rest = whole % 60;
+  if (!hours) return `${rest}m`;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
+/** What the standing goal says, and the share of it reached, 0 to 1. */
+export function standingGoal(stood: number) {
+  const minutes = Math.floor(stood + 0.001);
+  const isReached = minutes >= STANDING_GOAL;
+  const amount = `${shortDuration(minutes)} of ${shortDuration(STANDING_GOAL)}`;
+  return {
+    isReached,
+    share: Math.min(1, minutes / STANDING_GOAL),
+    title: isReached ? "Goal reached" : amount,
+    detail: isReached ? amount : `${duration(STANDING_GOAL - minutes)} to go`,
+  };
 }
 
 /** Where the timeline's pieces and hour labels go, in percent of its width. */

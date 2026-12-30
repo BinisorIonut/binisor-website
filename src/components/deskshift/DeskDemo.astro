@@ -1,10 +1,13 @@
 ---
-// A working miniature of the app: the menu bar popover as it is since 1.5,
-// beside a desk that moves with it. A working day plays in seconds. The
-// Posture Coach moves the desk, Today fills in, and the room's light follows
-// the clock. The visitor can move the desk at any time.
+// A working miniature of the app beside a desk that moves with it: the menu
+// bar popover, the iPhone's Control tab or the Apple Watch, whichever the
+// visitor picks. All three show the same desk and the same day, as they are
+// since 2.0. A working day plays in seconds. The Posture Coach moves the
+// desk, Today fills in, and the room's light follows the clock. The visitor
+// can move the desk at any time, from any of the three.
 import {
   counted,
+  DAY_START,
   duration,
   GOAL,
   layOutBand,
@@ -14,6 +17,7 @@ import {
   roomLight,
   SIT,
   STAND,
+  standingGoal,
   total,
 } from "../../lib/desk-day";
 
@@ -32,6 +36,7 @@ const lowered = MAX - SIT;
 
 const now = OPENING[OPENING.length - 1].end;
 const sitting = counted(OPENING, "sit");
+const goal = standingGoal(total(OPENING, "stand"));
 const band = layOutBand(OPENING);
 const light = roomLight(now);
 const clock = (time: number, seconds = "") => {
@@ -39,6 +44,8 @@ const clock = (time: number, seconds = "") => {
   const minute = String(time % 60).padStart(2, "0");
   return `${hour % 12 || 12}:${minute}${seconds} ${hour < 12 ? "AM" : "PM"}`;
 };
+// The iPhone's and the watch's clocks don't say AM or PM.
+const bareClock = (time: number) => clock(time).replace(/ [AP]M$/, "");
 const hourLabel = (time: number) => clock(time).replace(":00", "");
 const sitShare = (total(OPENING, "sit") / (total(OPENING, "sit") + total(OPENING, "stand"))) * 100;
 
@@ -47,6 +54,19 @@ const totals = [
   { posture: "sit", name: "Sitting" },
   { posture: "away", name: "Away" },
 ] as const;
+
+// The iPhone shows Min before Max.
+const phonePositions = [positions[0], positions[1], positions[3], positions[2]];
+
+const devices = [
+  { id: "mac", name: "Mac" },
+  { id: "phone", name: "iPhone" },
+  { id: "watch", name: "Apple Watch" },
+];
+
+// The line around the watch's screen, from beside the crown, down and round
+// to the clock. The screen is 211 x 257 points.
+const contour = "M207 101.5V206.4A46.6 46.6 0 0 1 160.4 253H50.6A46.6 46.6 0 0 1 4 206.4V50.6A46.6 46.6 0 0 1 50.6 4H140.6";
 
 const roomStyle = [
   `--wall-top:${light.top}`,
@@ -59,7 +79,7 @@ const roomStyle = [
 ---
 
 <div class="demo" data-desk-demo role="group" aria-label="Interactive demo: move the desk">
-  <div class="stage" data-stage style={roomStyle}>
+  <div class="stage" data-stage data-device="mac" style={roomStyle}>
     <svg class="room" viewBox="0 0 262 190" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="demo-wood" x1="0" y1="0" x2="1" y2="0">
@@ -188,13 +208,25 @@ const roomStyle = [
       <span class="menuclock" data-clock>{clock(now)}</span>
     </div>
 
-    <div class="popover">
+    <div class="devices" role="group" aria-label="Move the desk from">
+      {
+        devices.map((device) => (
+          <button type="button" data-pick={device.id} aria-pressed={device.id === "mac" ? "true" : "false"}>
+            {device.name}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="surfaces">
+    <div class="popover" data-surface="mac">
       <div class="head" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M15 5l-7 7 7 7"></path>
         </svg>
         <span class="dot"></span>
         <strong>Office Desk</strong>
+        <span class="edit">Edit</span>
         <span class="gear">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <circle cx="12" cy="12" r="6.6"></circle>
@@ -270,6 +302,28 @@ const roomStyle = [
           </span>
         </div>
 
+        <div class="row">
+          <span class="dial goal" data-goal-ring style={`--share:${goal.share * 100}`} aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17.75" class="track"></circle>
+              <circle cx="20" cy="20" r="17.75" class="arc" pathLength="100"></circle>
+            </svg>
+            <span class="dial-text" data-goal-share>{Math.floor(goal.share * 100)}%</span>
+          </span>
+          <div class="coach">
+            <strong data-goal-title>{goal.title}</strong>
+            <span>Standing goal</span>
+          </div>
+          <span class="goal-detail" data-goal-detail>{goal.detail}</span>
+          <span class="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="8"></circle>
+              <circle cx="12" cy="12" r="4.4"></circle>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </span>
+        </div>
+
         <div class="row day">
           <span class="dial split" data-split style={`--share:${sitShare}`} aria-hidden="true">
             <svg viewBox="0 0 40 40" fill="none">
@@ -315,6 +369,178 @@ const roomStyle = [
       </div>
     </div>
 
+    <!-- The iPhone's Control tab. It stands on the stage's edge, so its tab bar is out of the picture. -->
+    <div class="phone" data-surface="phone">
+      <div class="phone-screen">
+        <div class="phone-status" aria-hidden="true">
+          <span data-bare-clock>{bareClock(now)}</span>
+          <span class="island"></span>
+          <svg viewBox="0 0 66 14" fill="currentColor">
+            <rect x="0" y="9" width="3" height="4" rx="1"></rect><rect x="4.6" y="6.5" width="3" height="6.5" rx="1"></rect><rect x="9.2" y="3.8" width="3" height="9.2" rx="1"></rect><rect x="13.8" y="1" width="3" height="12" rx="1"></rect>
+            <path d="M29.5 13l2.3-2.8a3.6 3.6 0 0 0-4.6 0zM25 7.6l1.4 1.7a4.9 4.9 0 0 1 6.2 0L34 7.6a7.1 7.1 0 0 0-9 0zM22.3 4.4l1.4 1.7a9.2 9.2 0 0 1 11.6 0l1.4-1.7a11.4 11.4 0 0 0-14.4 0z"></path>
+            <rect x="42" y="1" width="21" height="12" rx="3.8"></rect><rect x="64" y="5" width="1.6" height="4" rx="0.8"></rect>
+          </svg>
+        </div>
+        <div class="phone-head" aria-hidden="true">
+          <span>
+            <strong>Office Desk</strong>
+            <small><i class="dot"></i>Connected</small>
+          </span>
+          <span class="phone-edit">Edit</span>
+        </div>
+
+        <div class="tile extra">
+          <span class="tile-label">Today · from {clock(DAY_START)}</span>
+          <div class="phone-band" aria-hidden="true">
+            <div class="pieces" data-pieces>
+              {
+                band.pieces.map((piece) => (
+                  <i data-posture={piece.posture} style={`left:${piece.left}%;width:${piece.width}%`} />
+                ))
+              }
+            </div>
+            <span class="planned"></span>
+          </div>
+          <dl class="phone-totals">
+            {
+              totals.slice(0, 2).map(({ posture, name }) => (
+                <div>
+                  <dt>
+                    <i data-posture={posture} />
+                    {name}
+                  </dt>
+                  <dd data-total={posture}>{duration(total(OPENING, posture))}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+
+        <div class="tile tile-row">
+          <span class="dial" data-ring data-posture="sit" style={`--share:${(sitting / GOAL.sit) * 100}`} aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17.75" class="track"></circle>
+              <circle cx="20" cy="20" r="17.75" class="arc" pathLength="100"></circle>
+            </svg>
+            <span class="dial-text" data-minutes>{sitting}</span>
+          </span>
+          <div class="tile-words">
+            <span class="tile-label">Posture Coach</span>
+            <strong data-next-short>Stand at {clock(now + GOAL.sit - sitting)}</strong>
+            <span data-count>Sitting for {sitting} / {duration(GOAL.sit)}</span>
+          </div>
+        </div>
+
+        <div class="tile tile-row extra">
+          <span class="dial goal" data-goal-ring style={`--share:${goal.share * 100}`} aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17.75" class="track"></circle>
+              <circle cx="20" cy="20" r="17.75" class="arc" pathLength="100"></circle>
+            </svg>
+            <span class="dial-text" data-goal-share>{Math.floor(goal.share * 100)}%</span>
+          </span>
+          <div class="tile-words">
+            <span class="tile-label">Standing goal</span>
+            <strong data-goal-title>{goal.title}</strong>
+            <span data-goal-detail>{goal.detail}</span>
+          </div>
+        </div>
+
+        <div class="tile phone-height">
+          <div>
+            <span class="big"><span data-number>{SIT.toFixed(1)}</span> <small>cm</small></span>
+            <span class="phone-where" data-where>At Sit</span>
+          </div>
+          <button type="button" class="phone-arrow" data-hold="-1" aria-label="Lower the desk while held">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v16M5.5 13.5 12 20l6.5-6.5"></path>
+            </svg>
+          </button>
+          <button type="button" class="phone-arrow" data-hold="1" aria-label="Raise the desk while held">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20V4M5.5 10.5 12 4l6.5 6.5"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="phone-positions">
+          {
+            phonePositions.map((position) => (
+              <button
+                type="button"
+                class="tile phone-card"
+                data-target={position.height}
+                aria-label={`Move the desk to ${position.name}, ${position.height} cm`}
+              >
+                <span class="phone-icon">
+                  <svg class="when-idle" viewBox="0 0 24 24" aria-hidden="true">
+                    <use href={`#demo-icon-${position.id}`} />
+                  </svg>
+                  <i class="when-moving"></i>
+                </span>
+                <span class="phone-card-words">
+                  <strong class="when-idle">{position.name}</strong>
+                  <strong class="when-moving">Stop</strong>
+                  <span data-height={position.height}>{position.height.toFixed(1)} cm</span>
+                </span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- The Apple Watch: at rest, and the desk's move, which fills its screen. -->
+    <div class="watch" data-surface="watch">
+      <span class="strap" aria-hidden="true"></span>
+      <span class="strap below" aria-hidden="true"></span>
+      <span class="crown" aria-hidden="true"></span>
+      <div class="watch-case">
+        <div class="watch-screen">
+          <div class="watch-rest">
+            <svg class="contour" data-ring data-posture="sit" style={`--share:${(sitting / GOAL.sit) * 100}`} viewBox="0 0 211 257" fill="none" aria-hidden="true">
+              <path d={contour} class="track"></path>
+              <path d={contour} class="arc" pathLength="100"></path>
+            </svg>
+            <span class="watch-clock" data-bare-clock aria-hidden="true">{bareClock(now)}</span>
+            <span class="watch-line" data-watch-where>At Sit</span>
+            <span class="watch-number"><span data-number>{SIT.toFixed(1)}</span> <small>cm</small></span>
+            <span class="watch-line count" data-short-count>{sitting} / {duration(GOAL.sit)}</span>
+            <span class="watch-buttons">
+              {
+                positions.slice(0, 2).map((position) => (
+                  <button
+                    type="button"
+                    class={`watch-${position.id}`}
+                    data-target={position.height}
+                    aria-label={`Move the desk to ${position.name}, ${position.height} cm`}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <use href={`#demo-icon-${position.id}`} />
+                    </svg>
+                    {position.name}
+                  </button>
+                ))
+              }
+            </span>
+          </div>
+          <div class="watch-move">
+            {
+              ["", "filled"].map((layer) => (
+                <div class:list={["watch-layer", layer]} aria-hidden={layer ? "true" : undefined}>
+                  <span class="watch-clock" data-bare-clock aria-hidden="true">{bareClock(now)}</span>
+                  <span class="watch-line" data-heading></span>
+                  <span class="watch-number"><span data-number>{SIT.toFixed(1)}</span> <small>cm</small></span>
+                </div>
+              ))
+            }
+            <button type="button" class="watch-stop" data-stop><i></i>Stop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+
     <svg class="icons" aria-hidden="true">
       <symbol id="demo-icon-sit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <rect x="7.5" y="3" width="9" height="6.5" rx="1.6"></rect>
@@ -333,8 +559,15 @@ const roomStyle = [
     </svg>
   </div>
 
+  <!-- On a phone the demo opens on the iPhone. Before the first paint, so nothing jumps. -->
+  <script is:inline>
+    if (window.matchMedia("(max-width: 40rem)").matches) {
+      document.currentScript.previousElementSibling.dataset.device = "phone";
+    }
+  </script>
+
   <div class="caption">
-    <p>A workday, sped up. Tap a position or hold an arrow to take over.</p>
+    <p data-caption>A workday, sped up. Tap a position or hold an arrow to take over.</p>
     <!-- Shown by the script, which is what plays the day. -->
     <button type="button" class="playback" data-playback hidden>Pause</button>
   </div>
@@ -475,10 +708,70 @@ const roomStyle = [
     text-align: right;
   }
 
-  .popover {
+  /* Mac, iPhone, Apple Watch: which of them moves the desk. */
+  .devices {
+    position: absolute;
+    top: 3.1rem;
+    left: 1.1rem;
+    z-index: 1;
+    display: flex;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 999px;
+    background: rgb(20 26 42 / 0.55);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .devices button {
+    padding: 0.4rem 0.95rem;
+    border-radius: 999px;
+    color: var(--ui-fg);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  .devices button:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+  .stage[data-device="mac"] [data-pick="mac"],
+  .stage[data-device="phone"] [data-pick="phone"],
+  .stage[data-device="watch"] [data-pick="watch"] {
+    background: #fff;
+    color: #14161c;
+  }
+
+  /* The three lie over one another. The popover, the only one in the flow,
+     gives the stage its height, so nothing moves when another one shows. */
+  .surfaces {
+    position: relative;
     width: 25rem;
     max-width: calc(100% - 1.5rem);
     margin-right: 1.25rem;
+  }
+  [data-surface] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.985);
+    transition:
+      opacity 0.35s ease,
+      transform 0.5s var(--ease-out),
+      visibility 0s 0.35s;
+  }
+  .stage[data-device="mac"] [data-surface="mac"],
+  .stage[data-device="phone"] [data-surface="phone"],
+  .stage[data-device="watch"] [data-surface="watch"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .stage:not([data-device="mac"]) .menubar {
+    visibility: hidden;
+  }
+
+  .popover {
     padding: 0 1rem 1rem;
     border: 1px solid rgb(255 255 255 / 0.2);
     border-radius: 1.4rem;
@@ -522,6 +815,13 @@ const roomStyle = [
   .gear svg {
     width: 1.05rem;
     height: 1.05rem;
+  }
+  .edit {
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.4);
+    font-size: 0.76rem;
+    font-weight: 600;
   }
 
   .height {
@@ -641,6 +941,465 @@ const roomStyle = [
     color: var(--ui-fg);
   }
 
+  /* The iPhone. Its sizes are the app's, at 0.685 of a point to a pixel. */
+  .phone {
+    position: absolute;
+    top: -1.6rem;
+    left: 50%;
+    width: 18rem;
+    height: 40rem;
+    margin-left: -9rem;
+    padding: 0.42rem;
+    border-radius: 2.9rem;
+    background: #08090c;
+    box-shadow:
+      0 0 0 1.5px #6d7078,
+      0 0 0 2.5px #2d2f36,
+      0 24px 60px -18px rgb(5 10 30 / 0.65);
+  }
+  .phone-screen {
+    display: grid;
+    align-content: start;
+    gap: 0.51rem;
+    height: 100%;
+    padding: 0 0.68rem;
+    border-radius: 2.5rem;
+    background: #1c1c1e;
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-status {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 2.35rem;
+    padding: 0.35rem 1.35rem 0 1.6rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .phone-status svg {
+    width: 2.8rem;
+    height: auto;
+  }
+  .island {
+    position: absolute;
+    top: 0.55rem;
+    left: 50%;
+    width: 5.3rem;
+    height: 1.55rem;
+    margin-left: -2.65rem;
+    border-radius: 999px;
+    background: #000;
+  }
+  .phone-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.1rem;
+  }
+  .phone-head strong {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .phone-head small {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ui-muted);
+    font-size: 0.66rem;
+  }
+  .phone-head .dot {
+    width: 0.38rem;
+    height: 0.38rem;
+  }
+  .phone-edit {
+    padding: 0.5rem 0.85rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.24);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .tile {
+    border-radius: 1.15rem;
+    background: #000;
+  }
+  .tile.extra:not(.tile-row) {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.7rem 0.85rem 0.75rem;
+  }
+  .tile-label {
+    color: var(--ui-muted);
+    font-size: 0.58rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .phone-band {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .phone-band .pieces {
+    flex: 1;
+    height: 0.72rem;
+    border: 0;
+    border-right: 2px solid #fff;
+  }
+  .phone-band .pieces :global(i) {
+    border-radius: 2.5px;
+    box-shadow: inset -1px 0 #000;
+  }
+  .stage .phone-band :global(i[data-posture="away"]) {
+    background: transparent;
+  }
+  .planned {
+    width: 0.85rem;
+    border: 1.5px dashed var(--standing);
+    border-radius: 3px;
+  }
+  .phone-totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .phone-totals dt {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ui-muted);
+    font-size: 0.64rem;
+  }
+  .phone-totals i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 2px;
+  }
+  .phone-totals dd {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .tile-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.7rem;
+  }
+  .tile-words {
+    display: grid;
+    line-height: 1.3;
+  }
+  .tile-words strong {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .tile-words span:last-child {
+    color: var(--ui-muted);
+    font-size: 0.64rem;
+  }
+  .phone-height {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+    padding: 0.5rem 0.55rem 0.5rem 0.9rem;
+  }
+  .phone-height > div {
+    flex: 1;
+  }
+  .big {
+    display: block;
+    font-size: 2.15rem;
+    font-weight: 200;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .big small {
+    color: var(--ui-muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .phone-where {
+    display: block;
+    color: var(--ui-muted);
+    font-size: 0.68rem;
+    line-height: 1.3;
+  }
+  .phone-arrow {
+    display: grid;
+    place-items: center;
+    width: 3.05rem;
+    height: 3.4rem;
+    border-radius: 0.95rem;
+    background: #161618;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    transition: background-color 0.2s ease;
+  }
+  .phone-arrow svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .phone-arrow:hover {
+    background: #2a2a2d;
+  }
+  .phone-arrow:active {
+    background: var(--standing);
+  }
+  .phone-positions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.51rem;
+  }
+  .phone-card {
+    --progress: 0%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.55rem;
+    background: linear-gradient(to top, var(--standing) var(--progress), #000 var(--progress));
+    text-align: left;
+    touch-action: manipulation;
+  }
+  .phone-card:hover .phone-icon {
+    background: #3a3a3e;
+  }
+  .phone-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: #1c1c1e;
+    transition: background-color 0.2s ease;
+  }
+  .phone-icon svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  .phone-card .when-moving::before {
+    content: none;
+  }
+  .phone-icon .when-moving {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 2px;
+    background: #ff453a;
+  }
+  .phone-card-words {
+    display: grid;
+    font-size: 0.66rem;
+    line-height: 1.3;
+  }
+  .phone-card-words strong {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .phone-card-words .when-moving {
+    color: #ff453a;
+  }
+  .phone-card-words > span {
+    color: var(--ui-muted);
+  }
+  .is-moving .phone-card-words > span {
+    color: #fff;
+  }
+
+  /* The Apple Watch, about life size: a point of its screen is a pixel. */
+  .watch {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 15rem;
+    height: 17.9rem;
+    margin: -9.6rem 0 0 -7.5rem;
+  }
+  .strap {
+    position: absolute;
+    bottom: calc(100% - 3rem);
+    left: 1.5rem;
+    right: 1.5rem;
+    height: 30rem;
+    background: linear-gradient(to right, #1a1d27, #2c303d 18%, #2c303d 82%, #1a1d27);
+    clip-path: polygon(9% 0, 91% 0, 91% 86%, 100% 100%, 0 100%, 9% 86%);
+  }
+  .strap.below {
+    top: calc(100% - 3rem);
+    bottom: auto;
+    clip-path: polygon(0 0, 100% 0, 91% 14%, 91% 100%, 9% 100%, 9% 14%);
+  }
+  .crown {
+    position: absolute;
+    top: 4.4rem;
+    right: -0.45rem;
+    width: 0.8rem;
+    height: 2.7rem;
+    border-radius: 0.3rem;
+    background: repeating-linear-gradient(#5a5d66 0 2px, #7c7f88 2px 4px);
+  }
+  .watch-case {
+    position: relative;
+    height: 100%;
+    padding: 0.92rem;
+    border-radius: 4.3rem;
+    background: #050507;
+    box-shadow:
+      inset 0 0 0 3px #7e818a,
+      inset 0 0 0 4.5px #33363e,
+      0 24px 60px -18px rgb(5 10 30 / 0.65);
+  }
+  .watch-screen {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 3.35rem;
+    background: #000;
+    font-variant-numeric: tabular-nums;
+  }
+  .watch-rest,
+  .watch-move,
+  .watch-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .watch-move,
+  .stage[data-moving] .watch-rest {
+    visibility: hidden;
+  }
+  .stage[data-device="watch"][data-moving] .watch-move {
+    visibility: visible;
+  }
+  .contour {
+    --arc: var(--ui-muted);
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .contour path {
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+  .contour .track {
+    stroke: color-mix(in srgb, var(--arc) 25%, #000);
+  }
+  .contour .arc {
+    stroke: var(--arc);
+    stroke-dasharray: var(--share) 200;
+  }
+  .contour[data-posture="sit"] {
+    --arc: var(--sitting);
+  }
+  .contour[data-posture="stand"] {
+    --arc: var(--standing);
+  }
+  .watch-clock,
+  .watch-line,
+  .watch-number {
+    position: absolute;
+    left: 0;
+    right: 0;
+    text-align: center;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .watch-clock {
+    top: 8%;
+    right: 8.5%;
+    text-align: right;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .watch-line {
+    top: 29.5%;
+    color: #d1d1d1;
+    font-size: 1rem;
+  }
+  .watch-line.count {
+    top: 63%;
+  }
+  .watch-number {
+    top: 41%;
+    font-size: 3.1rem;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+  }
+  .watch-number small {
+    font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .watch-buttons {
+    position: absolute;
+    right: 9%;
+    bottom: 5.5%;
+    left: 9%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+  }
+  .watch-buttons button,
+  .watch-stop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    height: 2.8rem;
+    border-radius: 999px;
+    background: var(--standing);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    touch-action: manipulation;
+    transition: filter 0.2s ease;
+  }
+  .watch-buttons button:hover,
+  .watch-stop:hover {
+    filter: brightness(1.12);
+  }
+  .watch-buttons .watch-sit {
+    background: var(--sitting);
+    color: #14100a;
+  }
+  .watch-buttons svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  /* The move's fill comes up in blue, and down from the top in orange, with
+     its own copy of the words in the colour that reads on it. */
+  .watch-layer.filled {
+    background: var(--standing);
+    clip-path: inset(calc(100% - var(--moved, 0%)) 0 0 0);
+  }
+  .watch-layer.filled .watch-line {
+    color: #fff;
+  }
+  .stage[data-moving="down"] .watch-layer.filled {
+    background: var(--sitting);
+    clip-path: inset(0 0 calc(100% - var(--moved, 0%)) 0);
+    color: #14100a;
+  }
+  .stage[data-moving="down"] .watch-layer.filled .watch-line {
+    color: #14100a;
+  }
+  .watch-stop {
+    position: absolute;
+    right: 9%;
+    bottom: 5.5%;
+    left: 9%;
+    gap: 0.5rem;
+    background: #1c1c1c;
+    color: #ff453a;
+  }
+  .watch-stop i {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
   .today {
     margin-top: 1rem;
     padding: 0.75rem;
@@ -652,10 +1411,16 @@ const roomStyle = [
     align-items: center;
     gap: 0.65rem;
   }
-  .row.day {
+  .row + .row {
     margin-top: 0.6rem;
     padding-top: 0.6rem;
     border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+  .goal-detail {
+    color: var(--ui-muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .dial {
@@ -672,8 +1437,20 @@ const roomStyle = [
   .dial.split {
     --arc: var(--sitting);
   }
-  .dial[data-posture="stand"] {
+  .dial[data-posture="stand"],
+  .dial.goal {
     --arc: var(--standing);
+  }
+  .dial-text {
+    position: absolute;
+    font-size: 0.66rem;
+    font-weight: 600;
+  }
+  .phone .dial .track {
+    stroke: color-mix(in srgb, var(--arc) 25%, #000);
+  }
+  .phone [data-minutes] {
+    font-size: 0.85rem;
   }
   .dial circle {
     stroke-width: 4.5;
@@ -855,8 +1632,34 @@ const roomStyle = [
       width: min(100% - 1rem, 34rem);
       margin: 0.5rem auto 0;
     }
-    .popover {
+    .surfaces {
       margin: 0;
+    }
+    .devices {
+      position: static;
+      order: -1;
+      margin: 0.75rem 0;
+    }
+    /* Only the popover needs its whole height here. */
+    .stage:not([data-device="mac"]) .surfaces {
+      height: 23.5rem;
+    }
+    /* Under the desk the iPhone leaves out the tiles its owner could, so the
+       desk and its buttons are on the screen together. */
+    .phone {
+      top: 0;
+    }
+    .phone .extra {
+      display: none;
+    }
+    .watch {
+      top: 3.4rem;
+      margin-top: 0;
+    }
+    .strap:not(.below) {
+      height: 6.2rem;
+      -webkit-mask-image: linear-gradient(transparent, #000 45%);
+      mask-image: linear-gradient(transparent, #000 45%);
     }
   }
 
@@ -875,6 +1678,9 @@ const roomStyle = [
     }
     .cards {
       gap: 0.4rem;
+    }
+    .goal-detail {
+      display: none;
     }
     .tick text {
       font-size: 6.5px;
@@ -903,10 +1709,27 @@ const roomStyle = [
     roomLight,
     SIT,
     STAND,
+    standingGoal,
     STANDING_FROM,
     total,
   } from "../../lib/desk-day";
   import type { Piece, Posture } from "../../lib/desk-day";
+
+  const POSITIONS = [
+    { name: "Sit", height: SIT },
+    { name: "Stand", height: STAND },
+    { name: "Max", height: MAX },
+    { name: "Min", height: MIN },
+  ];
+  const nameOf = (height: number) =>
+    POSITIONS.find((position) => Math.abs(position.height - height) < 0.05)?.name;
+
+  // How to take over, by device.
+  const CAPTIONS: Record<string, string> = {
+    mac: "A workday, sped up. Tap a position or hold an arrow to take over.",
+    phone: "The same desk, from your iPhone. Tap a position or hold an arrow.",
+    watch: "The same desk, from your wrist. Tap Sit or Stand.",
+  };
 
   // Minutes of the day that pass in a second.
   const SPEED = 8;
@@ -934,7 +1757,7 @@ const roomStyle = [
     elapsed: number;
     length: number;
     byVisitor: boolean;
-    card: HTMLElement;
+    cards: HTMLElement[];
   }
 
   function setUpDeskDemo(root: HTMLElement) {
@@ -943,22 +1766,32 @@ const roomStyle = [
     const desk = find<SVGGElement>("[data-desk]");
     const marker = find<SVGGElement>("[data-marker]");
     const chair = find<SVGGElement>("[data-chair]");
-    const ring = find<HTMLElement>("[data-ring]");
+    const rings = root.querySelectorAll<HTMLElement>("[data-ring]");
     const ringIcon = find<SVGUseElement>("[data-ring-icon]");
     const split = find<HTMLElement>("[data-split]");
-    const pieceRow = find<HTMLElement>("[data-pieces]");
+    const pieceRows = root.querySelectorAll<HTMLElement>("[data-pieces]");
     const hourRow = find<HTMLElement>("[data-hours]");
     const nowLabel = find<HTMLElement>("[data-now]");
     const playback = find<HTMLButtonElement>("[data-playback]");
     const status = find<HTMLElement>("[data-status]");
     const clockLabel = find<HTMLElement>("[data-clock]");
-    const countLabel = find<HTMLElement>("[data-count]");
+    const caption = find<HTMLElement>("[data-caption]");
+    const nextShortLabel = find<HTMLElement>("[data-next-short]");
+    const minutesLabel = find<HTMLElement>("[data-minutes]");
+    const shortCountLabel = find<HTMLElement>("[data-short-count]");
+    const whereLabel = find<HTMLElement>("[data-where]");
+    const watchWhereLabel = find<HTMLElement>("[data-watch-where]");
+    const stopButton = find<HTMLButtonElement>("[data-stop]");
     const nextLabel = find<HTMLElement>("[data-next]");
     const readouts = root.querySelectorAll<HTMLElement>("[data-readout]");
     const ticks = root.querySelectorAll<SVGGElement>("[data-tick]");
     const cards = root.querySelectorAll<HTMLButtonElement>("[data-target]");
     const holds = root.querySelectorAll<HTMLButtonElement>("[data-hold]");
     const totals = root.querySelectorAll<HTMLElement>("[data-total]");
+    const picks = root.querySelectorAll<HTMLButtonElement>("[data-pick]");
+    const all = (name: string) => root.querySelectorAll<HTMLElement>(`[data-${name}]`);
+    const [countLabels, bareClocks, numbers, headings] = ["count", "bare-clock", "number", "heading"].map(all);
+    const [goalRings, goalShares, goalTitles, goalDetails] = ["goal-ring", "goal-share", "goal-title", "goal-detail"].map(all);
 
     // Heights and times follow the visitor's own formats, as the app follows
     // the Mac's. The words stay in the page's English.
@@ -972,6 +1805,15 @@ const roomStyle = [
       return (time: number) => format.format(new Date(2026, 0, 5, 0, Math.floor(time + 0.001)));
     };
     const clock = timeFormat({ hour: "numeric", minute: "2-digit" });
+    // The iPhone's and the watch's clocks don't say AM or PM.
+    const bareFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+    const bareClock = (time: number) =>
+      bareFormat
+        .formatToParts(new Date(2026, 0, 5, 0, Math.floor(time + 0.001)))
+        .filter((part) => part.type !== "dayPeriod")
+        .map((part) => part.value)
+        .join("")
+        .trim();
     const clockWithSeconds = timeFormat({ hour: "numeric", minute: "2-digit", second: "2-digit" });
     const hourName = timeFormat({ hour: "numeric" });
 
@@ -1005,6 +1847,18 @@ const roomStyle = [
       if (element.textContent !== text) element.textContent = text;
     }
 
+    function setTexts(elements: NodeListOf<HTMLElement>, text: string) {
+      elements.forEach((element) => setText(element, text));
+    }
+
+    /** What the iPhone says under the height. */
+    function whereText() {
+      if (driving) return driving > 0 ? "Raising…" : "Lowering…";
+      if (move) return `Moving to ${nameOf(move.target)}…`;
+      const name = nameOf(height);
+      return name ? `At ${name}` : "Between positions";
+    }
+
     /** Gives a row the right number of children, and lets `update` fill each. */
     function fill<T>(row: HTMLElement, tag: string, items: T[], update: (child: HTMLElement, item: T) => void) {
       while (row.children.length > items.length) row.lastElementChild!.remove();
@@ -1014,6 +1868,10 @@ const roomStyle = [
 
     function renderDesk() {
       readouts.forEach((element) => setText(element, heightText(height)));
+      setTexts(numbers, number.format(height));
+      setText(whereLabel, whereText());
+      const name = nameOf(height);
+      setText(watchWhereLabel, name ? `At ${name}` : deskPosture() === "sit" ? "Sitting" : "Standing");
       const offset = `translate(0 ${MAX - height})`;
       desk.setAttribute("transform", offset);
       marker.setAttribute("transform", offset);
@@ -1026,6 +1884,7 @@ const roomStyle = [
     function renderDay() {
       const time = now();
       setText(clockLabel, clock(time));
+      setTexts(bareClocks, bareClock(time));
 
       const light = roomLight(time);
       stage.style.setProperty("--wall-top", light.top);
@@ -1043,13 +1902,16 @@ const roomStyle = [
       const next = posture === "sit" ? "Stand" : "Sit";
       // The unit is said once while both are under an hour, as in the app.
       const count = goal < 60 ? Math.floor(minutes + 0.001) : duration(minutes);
-      setText(countLabel, `${verb} for ${count} / ${duration(goal)}`);
-      setText(
-        nextLabel,
-        away ? "Paused while you're away" : `${next} at ${clockWithSeconds(time + goal - minutes)}`,
-      );
-      ring.dataset.posture = away ? "away" : posture;
-      ring.style.setProperty("--share", String(Math.min(1, minutes / goal) * 100));
+      setTexts(countLabels, `${verb} for ${count} / ${duration(goal)}`);
+      setText(shortCountLabel, away ? "Paused" : `${count} / ${duration(goal)}`);
+      setText(minutesLabel, String(Math.floor(minutes + 0.001)));
+      const paused = "Paused while you're away";
+      setText(nextLabel, away ? paused : `${next} at ${clockWithSeconds(time + goal - minutes)}`);
+      setText(nextShortLabel, away ? "Paused" : `${next} at ${clock(time + goal - minutes)}`);
+      rings.forEach((ring) => {
+        ring.dataset.posture = away ? "away" : posture;
+        ring.style.setProperty("--share", String(Math.min(1, minutes / goal) * 100));
+      });
       ringIcon.setAttribute("href", `#demo-icon-${posture}`);
 
       const sat = total(pieces, "sit");
@@ -1063,12 +1925,20 @@ const roomStyle = [
       split.style.setProperty("--share", String(single ? 107 : (sat / (sat + stood)) * 100));
       split.style.setProperty("--arc", single && stood > sat ? "var(--standing)" : "var(--sitting)");
 
+      const standing = standingGoal(stood);
+      goalRings.forEach((ring) => ring.style.setProperty("--share", String(standing.share * 100)));
+      setTexts(goalShares, standing.isReached ? "✓" : `${Math.floor(standing.share * 100)}%`);
+      setTexts(goalTitles, standing.title);
+      setTexts(goalDetails, standing.detail);
+
       const band = layOutBand(pieces);
-      fill(pieceRow, "i", band.pieces, (child, piece) => {
-        child.dataset.posture = piece.posture;
-        child.style.left = `${piece.left}%`;
-        child.style.width = `${piece.width}%`;
-      });
+      pieceRows.forEach((row) =>
+        fill(row, "i", band.pieces, (child, piece) => {
+          child.dataset.posture = piece.posture;
+          child.style.left = `${piece.left}%`;
+          child.style.width = `${piece.width}%`;
+        }),
+      );
       fill(hourRow, "span", band.hours, (child, { hour, left }) => {
         setText(child, hourName(hour));
         child.style.left = `${left}%`;
@@ -1135,10 +2005,22 @@ const roomStyle = [
 
     function stop() {
       driving = 0;
-      if (!move) return;
-      move.card.classList.remove("is-moving");
-      move.card.style.removeProperty("--progress");
-      move = null;
+      if (move) {
+        move.cards.forEach((card) => {
+          card.classList.remove("is-moving");
+          card.style.removeProperty("--progress");
+        });
+        move = null;
+        delete stage.dataset.moving;
+      }
+      renderDesk();
+    }
+
+    /** How far the move got, 0 to 1: the cards and the watch's screen fill with it. */
+    function showProgress(done: number) {
+      const share = `${done * 100}%`;
+      move?.cards.forEach((card) => card.style.setProperty("--progress", share));
+      stage.style.setProperty("--moved", share);
     }
 
     /** Glides to a saved height. The card fills up as the desk gets there. */
@@ -1154,9 +2036,13 @@ const roomStyle = [
         return;
       }
 
-      const card = [...cards].find((card) => Number(card.dataset.target) === target)!;
-      card.classList.add("is-moving");
-      move = { from: height, target, elapsed: 0, length: 400 + distance * 45, byVisitor, card };
+      const moving = [...cards].filter((card) => Number(card.dataset.target) === target);
+      moving.forEach((card) => card.classList.add("is-moving"));
+      const goesUp = target > height;
+      setTexts(headings, `${goesUp ? "↑" : "↓"} ${nameOf(target)} ${heightText(target)}`);
+      move = { from: height, target, elapsed: 0, length: 400 + distance * 45, byVisitor, cards: moving };
+      showProgress(0);
+      stage.dataset.moving = goesUp ? "up" : "down";
       wake();
     }
 
@@ -1183,7 +2069,7 @@ const roomStyle = [
       } else if (move && (move.byVisitor || playing)) {
         move.elapsed += passed;
         const t = Math.min(1, move.elapsed / move.length);
-        move.card.style.setProperty("--progress", `${glide(t) * 100}%`);
+        showProgress(glide(t));
         setHeight(move.from + (move.target - move.from) * glide(t));
         if (t === 1) {
           if (move.byVisitor) announce();
@@ -1241,13 +2127,36 @@ const roomStyle = [
     cards.forEach((card) =>
       card.addEventListener("click", () => {
         takeOver();
-        if (card === move?.card) {
+        if (move?.cards.includes(card)) {
           stop();
           announce();
           wake();
         } else {
           startMove(Number(card.dataset.target), true);
         }
+      }),
+    );
+
+    // The watch's Stop takes the place of Sit and Stand during a move.
+    stopButton.addEventListener("click", () => {
+      takeOver();
+      stop();
+      announce();
+      wake();
+    });
+
+    // MARK: The device
+
+    function showDevice() {
+      const device = stage.dataset.device ?? "mac";
+      picks.forEach((pick) => pick.setAttribute("aria-pressed", String(pick.dataset.pick === device)));
+      setText(caption, CAPTIONS[device]);
+    }
+
+    picks.forEach((pick) =>
+      pick.addEventListener("click", () => {
+        stage.dataset.device = pick.dataset.pick;
+        showDevice();
       }),
     );
 
@@ -1292,6 +2201,7 @@ const roomStyle = [
       button.addEventListener("blur", release);
     });
 
+    showDevice();
     renderDesk();
     renderDay();
   }

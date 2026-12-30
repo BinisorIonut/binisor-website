@@ -21,6 +21,8 @@ const {
 } = Astro.props.frontmatter ?? Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 const ogImageUrl = new URL(ogImage, Astro.site).toString();
+// DeskShift's pages carry the app's icon in the browser's tab.
+const inDeskShift = Astro.url.pathname.startsWith("/deskshift");
 
 // Cloudflare Web Analytics token — fill in after creating the site at
 // https://dash.cloudflare.com/?to=/:account/web-analytics
@@ -44,8 +46,16 @@ const CF_ANALYTICS_TOKEN = "";
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
 
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {
+      inDeskShift ? (
+        <link rel="icon" type="image/png" sizes="64x64" href="/deskshift/favicon.png" />
+      ) : (
+        <>
+          <link rel="icon" href="/favicon.ico" sizes="32x32" />
+          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        </>
+      )
+    }
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <meta property="og:type" content="website" />

@@ -5,7 +5,9 @@ import {
   appStoreUrl,
   DISCLAIMER,
   LANGUAGES,
+  MIN_IOS,
   MIN_MACOS,
+  MIN_WATCHOS,
   PRO_PRICE,
   SUPPORT_EMAIL,
   VERSION,
@@ -24,50 +26,63 @@ import statisticsYear from "../../assets/deskshift/statistics-year.png";
 import rhythm from "../../assets/deskshift/rhythm.png";
 import positionEditor from "../../assets/deskshift/position-editor.png";
 import desksAndGestures from "../../assets/deskshift/desks-and-gestures.png";
+// The iPhone and the Apple Watch, in a drawn frame on a transparent ground.
+import iphoneControl from "../../assets/deskshift/screens/iphone-control.png";
+import iphoneLockScreen from "../../assets/deskshift/screens/iphone-lock-screen.png";
+import iphoneStatistics from "../../assets/deskshift/screens/iphone-statistics.png";
+import watchScreens from "../../assets/deskshift/screens/watch.png";
 
 const storeUrl = appStoreUrl("press");
 
 const facts: Array<{ label: string; value: string; href?: string }> = [
   { label: "App", value: "DeskShift" },
   { label: "Made by", value: "Ionut Binisor, independent developer, Bucharest, Romania" },
-  { label: "Platform", value: `macOS ${MIN_MACOS} or later (the desktop widget: macOS ${WIDGET_MIN_MACOS}), Mac App Store only` },
+  { label: "Platform", value: `Mac (macOS ${MIN_MACOS} or later, the desktop widgets macOS ${WIDGET_MIN_MACOS}), iPhone (iOS ${MIN_IOS} or later), Apple Watch (watchOS ${MIN_WATCHOS} or later, with the iPhone app). App Store only` },
   { label: "Current version", value: `${VERSION}, released ${VERSION_DATE}` },
   { label: "First released", value: "July 5, 2026" },
-  { label: "Price", value: `Free to download. Pro is a one-time purchase: ${PRO_PRICE}. Every install starts with a 14-day full Pro trial.` },
+  { label: "Price", value: `Free to download. Pro is ${PRO_PRICE}, on all your devices and with Family Sharing. Every install starts with a 14-day full Pro trial.` },
   { label: "Works with", value: "IKEA IDÅSEN (the tested desk). Other desks with a Linak Bluetooth controller on a best-effort basis." },
   { label: "Languages", value: `English and ${LANGUAGES - 1} more` },
   { label: "Privacy", value: "No account, no analytics, no tracking, no ads" },
-  { label: "Mac App Store", value: "apps.apple.com/app/deskshift/id6773494854", href: storeUrl },
+  { label: "App Store", value: "apps.apple.com/app/deskshift/id6773494854", href: storeUrl },
   { label: "Contact", value: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}` },
 ];
 
 const highlights = [
-  "Move the desk from the menu bar, with the live height next to the icon.",
-  "Statistics: how long you sit, stand and are away, by day, week, month and year, with a standing goal, its streak and Year in Desk. Free, and kept on the Mac only.",
-  `A desktop widget in two sizes: the desk's height, how long you've been sitting or standing, and one click to move it (macOS ${WIDGET_MIN_MACOS}).`,
+  "On the Mac: the desk in the menu bar, with the live height next to the icon.",
+  "On the iPhone: the app, the Lock Screen, Control Center, the Action button, widgets, and a Live Activity with the height and Stop while the desk moves.",
+  "On the Apple Watch: Sit, Stand or any saved position, a height picked with the Digital Crown, the Posture Coach on the wrist, and widgets for the watch face.",
+  "The Mac and the iPhone hand the desk to each other by themselves, like headphones.",
+  "Statistics: how long you sit, stand and are away, by day, week, month and year, with a standing goal, its streak and Year in Desk. Free, for all your devices together, and synced only through your own iCloud.",
+  `Widgets on the Mac's desktop (macOS ${WIDGET_MIN_MACOS}) and the iPhone's Home Screen: Quick Control moves the desk, Today and Week show how much you stood.`,
   "Up to 12 named memory positions, each with its own icon, as a grid or a list in the order you choose.",
   "Posture Coach: reminders to switch positions, or the desk moves itself on a schedule, after a 10-second countdown you can skip or snooze.",
   "The coach waits while you're on a call or the Mac is locked.",
   "Global keyboard shortcuts for every position, and for up, down and stop.",
-  "Gestures on the desk's own button: a double-tap for Sit or Stand, or a tap pattern of your own for any position.",
+  "Gestures on the desk's own paddle: twice for Sit or Stand, three times for Min and Max, or a pattern of your own for any position.",
   "Desk actions in Spotlight, the Shortcuts app and Siri.",
-  "iCloud sync across Macs, and more than one desk.",
+  "iCloud sync across your devices, and more than one desk.",
 ];
 
 // What the current version brought. From the app's own release notes.
 const news = [
-  "Statistics: see how you really use your standing desk, and stand more every day. A window shows how long you sit, stand and are away, for a day, a week, a month, a year or every day kept.",
-  "A standing goal with its streak, Rhythm (when in the day you stand), what became of the Posture Coach's reminders, records, the Desk Lab, and Year in Desk: the year in up to eight cards to keep or share.",
-  "Statistics is free and stays on the Mac: it isn't synced or sent anywhere, and can be paused, exported or deleted.",
-  "A redesigned menu bar popover: Today over the day's timeline, the Posture Coach in one row, the desks as a list, and every notice in one place.",
-  "Time between taps for the desk button's gestures, and a Show Statistics action for the Shortcuts app, Spotlight and Siri.",
+  "DeskShift is on the iPhone: move the desk, run the Posture Coach and see your statistics from your phone.",
+  "The desk changes hands by itself, like headphones: DeskShift open on the iPhone takes it, and the Mac has it back when you leave the app. The Posture Coach goes with the desk.",
+  "DeskShift is on the Apple Watch: Sit, Stand or any saved position, any height with the Digital Crown, the coach's reminders on the wrist, and widgets for the watch face.",
+  "Statistics from the Mac and the iPhone together, through the user's private iCloud, now in Settings on the Mac.",
+  "A standing goal to change, pause or turn off, the Today and Week widgets, gestures for Min and Max, and a menu bar popover whose rows you choose.",
+  "Pro is monthly, yearly or a one-time Lifetime purchase. Whoever bought it before keeps it, on all their devices.",
 ];
 
 // Each tile shows an optimized thumbnail and links to the original PNG, which
 // downloads under `file`.
 const images = [
   { image: icon, file: "deskshift-icon-1024.png", caption: "App icon, 1024 × 1024" },
-  { image: menuBar, file: "deskshift-menu-bar.png", caption: "The desk and today, in the menu bar" },
+  { image: menuBar, file: "deskshift-menu-bar.png", caption: "Mac: the desk and today, in the menu bar" },
+  { image: iphoneControl, file: "deskshift-iphone.png", caption: "iPhone: the Control tab" },
+  { image: watchScreens, file: "deskshift-apple-watch.png", caption: "Apple Watch: the desk, a reminder, any height" },
+  { image: iphoneLockScreen, file: "deskshift-iphone-lock-screen.png", caption: "iPhone: the coach on the Lock Screen and its tab" },
+  { image: iphoneStatistics, file: "deskshift-iphone-statistics.png", caption: "iPhone: a week in Statistics" },
   { image: statistics, file: "deskshift-statistics.png", caption: "Statistics: a month" },
   { image: popoverMoving, file: "deskshift-moving.png", caption: "Moving to Stand" },
   { image: postureCoach, file: "deskshift-posture-coach.png", caption: "Posture Coach: the countdown to a move" },
@@ -75,13 +90,13 @@ const images = [
   { image: statisticsYear, file: "deskshift-statistics-year.png", caption: "Statistics: the year" },
   { image: rhythm, file: "deskshift-rhythm.png", caption: "Statistics: Rhythm" },
   { image: positionEditor, file: "deskshift-position-editor.png", caption: "Editing a memory position" },
-  { image: desksAndGestures, file: "deskshift-desks-and-gestures.png", caption: "Desks and desk button gestures" },
+  { image: desksAndGestures, file: "deskshift-desks-and-gestures.png", caption: "Desks and paddle gestures" },
 ];
 ---
 
 <Base
-  title="DeskShift — Press kit"
-  description="Facts, copy, screenshots and the icon for writing about DeskShift, the Mac menu bar app for IKEA IDÅSEN standing desks."
+  title="DeskShift press kit"
+  description="Facts, copy, screenshots and the icon for writing about DeskShift, the Mac, iPhone and Apple Watch app for IKEA IDÅSEN standing desks."
   ogImage="/deskshift/og.png"
 >
   <section class="space-y-4">
@@ -98,8 +113,9 @@ const images = [
   <section class="mt-16">
     <h2 class="text-2xl font-semibold tracking-tight">In one sentence</h2>
     <p class="mt-4 text-lg">
-      DeskShift puts an IKEA IDÅSEN standing desk in the Mac menu bar: one tap,
-      one shortcut or a schedule moves it to the height you want.
+      DeskShift moves an IKEA IDÅSEN standing desk from the Mac, the iPhone or
+      the Apple Watch: one tap, one shortcut or a schedule takes it to the
+      height you want.
     </p>
   </section>
 
@@ -108,16 +124,16 @@ const images = [
     <p class="mt-4 leading-relaxed">
       Many standing desks spend most of the day at sitting height. Changing position means
       stopping, reaching under the desk and holding a button until it gets
-      there. DeskShift is a native Mac app that removes that step. It lives in
-      the menu bar, remembers up to 12 named heights, and moves the desk from a
-      tap, a keyboard shortcut, a desktop widget, Spotlight, the Shortcuts app
-      or Siri. Its
-      Posture Coach reminds you to switch positions, or moves the desk for you
-      on a schedule you set, and waits while you're on a call. Its Statistics
-      show how much you really stand, day by day and over the year, and never
-      leave the Mac. There is no
-      account, no tracking and no subscription: the basics are free and Pro is
-      a one-time purchase.
+      there. DeskShift is a native app for the Mac, the iPhone and the Apple
+      Watch that removes that step. It lives in the Mac's menu bar, on the
+      iPhone's Lock Screen and on the wrist, remembers up to 12 named heights,
+      and moves the desk from a tap, a keyboard shortcut, a widget, Spotlight,
+      the Shortcuts app or Siri. The Mac and the iPhone hand the desk to each
+      other by themselves. Its Posture Coach reminds you to switch positions, or
+      moves the desk for you on a schedule you set. Its Statistics show how much
+      you really stand, day by day and over the year. There is no account and no
+      tracking: the basics are free, and Pro is monthly, yearly or a one-time
+      purchase.
     </p>
   </section>
 

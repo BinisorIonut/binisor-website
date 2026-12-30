@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { MIN_MACOS, WIDGET_MIN_MACOS } from "../../lib/deskshift";
+import { MIN_IOS, MIN_MACOS, MIN_WATCHOS, WIDGET_MIN_MACOS } from "../../lib/deskshift";
 
 // The website contact form posts to the SAME Google Form the macOS app uses for
 // in-app feedback (see DeskShift's `FeedbackForm.deskShift` /
@@ -42,35 +42,55 @@ const faqs = [
   },
   {
     q: "Does DeskShift run on iPhone or iPad?",
-    a: `No. DeskShift is macOS only at launch. macOS ${MIN_MACOS} or later is required.`,
+    a: `On the iPhone, yes: iOS ${MIN_IOS} or later. On the Mac it needs macOS ${MIN_MACOS} or later, and on the Apple Watch watchOS ${MIN_WATCHOS} and the iPhone app. There is no iPad app yet.`,
+  },
+  {
+    q: "How do my Mac and my iPhone share the desk?",
+    a: "A desk takes one Bluetooth connection at a time, so DeskShift hands it over. Open DeskShift on your iPhone and it takes the desk. Leave the app and your Mac, awake and unlocked, has it back. If your iPhone still has it, press Use Here on your Mac. Both devices need DeskShift 2.0, the same Apple Account and iCloud Keychain on, and to be near each other with Bluetooth on.",
+  },
+  {
+    q: "My iPhone doesn't find the desk. What can I do?",
+    a: "Hold the Bluetooth button on the desk's paddle until the blue light blinks, then connect from DeskShift. If your Mac has the desk, open DeskShift on the iPhone and wait a moment for the hand-over. If the desk's own app is open on any phone, close it: it may be holding the connection.",
+  },
+  {
+    q: "How do I get DeskShift on my Apple Watch?",
+    a: "It installs with the iPhone app, or from the Watch app on your iPhone, under Available Apps. The watch works through your iPhone, which has the connection to the desk, so keep the iPhone nearby. Without Pro you see everything on the watch, and moving the desk from it is part of Pro.",
   },
   {
     q: "Do I need to sign in to iCloud?",
-    a: "It's recommended, not required. With iCloud on, DeskShift syncs your desks, presets, and preferences across your Macs and anchors your 14-day Pro trial so it doesn't restart when you reinstall. Without iCloud, everything still works — your setup just stays local to that Mac and won't sync. Either way, your data lives in your own private container; I cannot see it.",
+    a: "It's recommended, not required. With iCloud on, DeskShift syncs your desks, positions, preferences and statistics across your devices and anchors your 14-day Pro trial so it doesn't restart when you reinstall. Without iCloud, everything still works, but your setup stays on that device. Either way, your data lives in your own private container, and I cannot see it.",
   },
   {
     q: "Why didn't Posture Coach move my desk?",
-    a: "The coach holds off while you're on a call, and while your Mac is locked or its lid is closed. You choose which of these apply in Settings → Posture Coach → Pause While. It also rests outside the hours and days of your schedule. The coach's line in the menu bar popover shows how long you've been sitting or standing and when the next movement comes.",
+    a: "The coach holds off while you're on a call, and while your Mac is locked or its lid is closed. You choose which of these apply in Settings → Posture Coach → Pause While. It also rests outside the hours and days of your schedule, and whenever your desk isn't connected. The coach runs on the device your desk is connected to: its line in the menu bar popover, or its tile on the iPhone, shows when the next movement comes.",
   },
   {
-    q: "How do I add the DeskShift widget?",
-    a: `Right-click the desktop, choose Edit Widgets, search for DeskShift and drag Quick Control where you want it, in the small or the medium size. To choose its positions, right-click the widget and edit it. The widget needs macOS ${WIDGET_MIN_MACOS}. Without Pro it still shows the desk's height and how long you've been sitting or standing, and a click on a position opens DeskShift Pro.`,
+    q: "How do I add the DeskShift widgets?",
+    a: `On the Mac, right-click the desktop, choose Edit Widgets, search for DeskShift and drag Quick Control, Today or Week where you want it. On the iPhone, touch and hold the Home Screen, then Edit, Add Widget. To choose Quick Control's positions, edit the widget. On the Mac, widgets need macOS ${WIDGET_MIN_MACOS}. Today and Week are free. Without Pro, Quick Control still shows the desk's height and how long you've been sitting or standing, and a click on a position opens DeskShift Pro.`,
   },
   {
     q: "Where do I find my statistics?",
-    a: "Click the chart button in the menu bar popover, or open Settings → Statistics → Open Statistics. Statistics are free. They start recording when DeskShift 1.5 first runs, so the first days fill in as you use the desk; time counts only while the desk is connected and you're at your Mac.",
+    a: "On the Mac, click the chart button in the menu bar popover, or open Settings → Statistics. On the iPhone, open the Statistics tab. Statistics are free. The first days fill in as you use the desk, and time counts only while the desk is connected.",
   },
   {
     q: "What does Statistics record, and how do I pause or delete it?",
-    a: "When you sat and stood, how the desk moved, and what became of the Posture Coach's reminders, kept only on your Mac and never synced or sent. The ⋯ menu at the bottom of the Statistics window turns Record statistics off and on, chooses how long the details are kept (13 months or forever), exports everything as JSON and CSV, and has Delete All…. The privacy policy has the full list.",
+    a: "When you sat and stood, how the desk moved, and what became of the Posture Coach's reminders, kept on your devices and synced only through your own iCloud. Recording and data, at the end of Statistics, turns recording off and on, chooses how long the details are kept, exports everything as JSON and CSV, and has Delete All. The privacy policy has the full list.",
   },
   {
     q: "Is the trial automatic?",
     a: "Yes. Every new install gets full Pro features for 14 days. No card, no account, no email asked.",
   },
   {
+    q: "I bought Pro before 2.0. What do I have now?",
+    a: "The Lifetime plan, at no extra cost, on your Mac, iPhone and Apple Watch. If a device doesn't show it, use Restore purchase on the DeskShift Pro screen, signed in with the Apple Account you bought it with.",
+  },
+  {
+    q: "How do I cancel a subscription?",
+    a: "On the iPhone, open Settings, your name, Subscriptions. On the Mac, open the App Store, your name, Account Settings, Subscriptions. DeskShift Pro has a Manage Subscription button that goes there too. Pro stays until the end of the period you paid for.",
+  },
+  {
     q: "How do I get a refund?",
-    a: "Refunds are handled by Apple, not by me. Open Settings → Apple ID → Media & Purchases → Account Settings → Purchase History on your Mac, find DeskShift, and request a refund directly through Apple.",
+    a: "Refunds are handled by Apple, not by me. Go to reportaproblem.apple.com, sign in, find DeskShift and request a refund.",
   },
   {
     q: "Where can I report a bug or request a feature?",
@@ -80,7 +100,7 @@ const faqs = [
 ---
 
 <Base
-  title="DeskShift — Support"
+  title="DeskShift support"
   description="Get help with DeskShift. FAQ, troubleshooting, and a direct line to the developer."
 >
   <section class="space-y-4">
@@ -209,7 +229,7 @@ const faqs = [
 
     <p class="mt-6 text-sm text-(--color-muted)">
       Your message is delivered through a private Google Form that only I can
-      read — the same inbox the app's in-app feedback goes to. Prefer email? Write
+      read, the same inbox the app's own feedback goes to. Prefer email? Write
       to <a href="mailto:deskshift@binisor.com">deskshift@binisor.com</a>.
     </p>
   </section>
@@ -239,7 +259,7 @@ const faqs = [
 
       // Honeypot tripped — pretend success, send nothing.
       if (form.elements.company && form.elements.company.value) {
-        banner("Thanks — your message is on its way.", true);
+        banner("Thanks, your message is on its way.", true);
         form.reset();
         return;
       }
@@ -273,11 +293,11 @@ const faqs = [
         // Google Forms sends no CORS headers, so we can't read the response —
         // post no-cors (fire-and-forget) and optimistically confirm success.
         await fetch(form.action, { method: "POST", mode: "no-cors", body });
-        banner("Thanks — your message is on its way.", true);
+        banner("Thanks, your message is on its way.", true);
         form.reset();
       } catch {
         banner(
-          "Couldn't send — please email deskshift@binisor.com instead.",
+          "Couldn't send. Please email deskshift@binisor.com instead.",
           false
         );
       } finally {
