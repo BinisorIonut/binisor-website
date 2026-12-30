@@ -27,7 +27,8 @@ import icon from "../../assets/deskshift/icon.png";
 import today from "../../assets/deskshift/screens/today.png";
 import statistics from "../../assets/deskshift/screens/statistics.png";
 import rhythm from "../../assets/deskshift/screens/rhythm.png";
-import positions from "../../assets/deskshift/screens/positions.png";
+import positionsMac from "../../assets/deskshift/screens/positions-mac.png";
+import positionsPhone from "../../assets/deskshift/screens/positions-iphone.png";
 import postureCoach from "../../assets/deskshift/screens/posture-coach.png";
 import pauseWhile from "../../assets/deskshift/screens/pause-while.png";
 import shortcuts from "../../assets/deskshift/screens/shortcuts.png";
@@ -35,12 +36,15 @@ import gestures from "../../assets/deskshift/screens/gestures.png";
 import menuBar from "../../assets/deskshift/screens/menu-bar.png";
 import automation from "../../assets/deskshift/screens/automation.png";
 import multiDesk from "../../assets/deskshift/screens/multi-desk.png";
-// The widget at 3x, both sizes, drawn by the app's own widget views.
-import widget from "../../assets/deskshift/screens/widget.png";
+// The Mac's widgets at 3x, drawn by the app's own widget views, and the iPhone's in place.
+import widgetsMac from "../../assets/deskshift/screens/widgets-mac.png";
+import widgetsPhone from "../../assets/deskshift/screens/widgets-iphone.png";
 import iphoneControl from "../../assets/deskshift/screens/iphone-control.png";
-import iphoneLockScreen from "../../assets/deskshift/screens/iphone-lock-screen.png";
+import iphoneScreens from "../../assets/deskshift/screens/iphone-screens.png";
+import iphoneBeyond from "../../assets/deskshift/screens/iphone-beyond.png";
 import watchNow from "../../assets/deskshift/screens/watch-now.png";
 import watchScreens from "../../assets/deskshift/screens/watch.png";
+import watchDay from "../../assets/deskshift/screens/watch-day.png";
 
 const title = "DeskShift: control your IKEA IDÅSEN from Mac, iPhone and Apple Watch";
 const description =
@@ -82,18 +86,32 @@ const features: Slide[] = [
   },
   {
     name: "iPhone",
-    title: "The coach on your Lock Screen",
-    body: "The next switch stays on the Lock Screen, and when it's time you answer from there. Leave the app during a move and the desk goes on, with its height and Stop in sight.",
-    image: iphoneLockScreen,
-    alt: "Two iPhones: the Lock Screen with the Posture Coach's Live Activity, Stand at 7:15 PM, 114.5 cm, and the Coach tab with its count and the standing goal at 71 percent.",
-    maxWidth: 32,
+    title: "Your desk, your coach and your day",
+    body: "Move the desk, follow your coach and see how much you stood, a day, a week or a year at a time. Leave the app during a move and the desk goes on, with Stop in sight.",
+    image: iphoneScreens,
+    alt: "Three iPhones: the Control tab with the desk at 74.0 cm and its positions, the Coach tab with its count and the standing goal at 71 percent, and the Statistics tab with a week of standing and sitting.",
+  },
+  {
+    name: "iPhone",
+    title: "Without opening the app",
+    body: "The coach's next move stays on your Lock Screen. Move the desk from Control Center, the Action button or Siri, or with a gesture on its own paddle.",
+    image: iphoneBeyond,
+    alt: "Three iPhones: the Lock Screen with the coach's Live Activity, Stand at 7:15 PM, the Interactions page with a paddle gesture for each position, and the Automation page with the controls for Control Center and what to say to Siri.",
   },
   {
     name: "Apple Watch",
     title: "The desk on your wrist",
-    body: "Sit, Stand or any position you saved, with Stop while it moves. Answer the coach with Move Now, 5 min or Skip. It works through your iPhone.",
+    body: "Sit or Stand in a tap, or turn the Digital Crown to any height. Answer the coach with Move Now, 5 min or Skip. It works through your iPhone.",
     image: watchScreens,
     alt: "Three Apple Watches: the desk at Sit with its count, the coach's reminder with Move Now, 5 min and Skip, and a height picked with the Digital Crown.",
+    maxWidth: 40,
+  },
+  {
+    name: "Apple Watch",
+    title: "Your positions and your day",
+    body: "Every position you saved, the height filling the screen as the desk moves, and today on a timeline: how long you stood and sat, your goal and your streak.",
+    image: watchDay,
+    alt: "Three Apple Watches: the saved positions Sit, Stand, Min and Max, the desk on its way up to Stand with Stop, and Today with 54 percent of the standing goal, the day's timeline and a 6-day streak.",
     maxWidth: 40,
   },
   {
@@ -114,17 +132,30 @@ const features: Slide[] = [
     name: "Memory positions",
     title: "Every height you use, one tap away",
     body: "Save up to 12 positions of your own, name them, and jump to any of them from the menu bar. Drag them into your order, and show them as a grid or a list.",
-    image: positions,
-    alt: "DeskShift's position editor in the menu bar popover: a Stand position at 114.5 cm with its height slider, keyboard shortcut and Posture Coach schedule.",
-    maxWidth: 27,
+    image: positionsMac,
+    alt: "DeskShift's popover on the Mac with eight memory positions, the desk on its way up to Stand, and the position editor: Walking Pad at 118.5 cm with its height slider and keyboard shortcut.",
+  },
+  {
+    name: "Memory positions",
+    title: "The same positions on every device",
+    body: "They sync through iCloud, so what you save on your Mac is on your iPhone and your Apple Watch too. Give each one a name, an icon and a gesture on the desk's paddle.",
+    image: positionsPhone,
+    alt: "Two iPhones and an Apple Watch: the Control tab as the desk moves to Stand, the position editor with its name, icons, height and paddle gesture, and the positions on the watch.",
   },
   {
     name: "Widgets",
     title: "Your desk, on your desktop",
-    body: `The desk's height, how long you've been sitting or standing, and one click to move it. Two more show your day and your week, free. On macOS ${WIDGET_MIN_MACOS}, and on the iPhone's Home Screen and Lock Screen.`,
-    image: widget,
-    alt: "The DeskShift widget in its two sizes: the desk at 74.0 cm, sitting for 27 of 45 minutes, with buttons for Sit and Stand, and in the larger size also Max and Min.",
-    maxWidth: 37,
+    body: `The desk's height, how long you've been sitting or standing, and one click to move it. Two more show your day and your week, free. On macOS ${WIDGET_MIN_MACOS}.`,
+    image: widgetsMac,
+    alt: "DeskShift's widgets on the Mac: Quick Control in two sizes with the desk at 74.0 cm and buttons for its positions, the week with 8 hours 9 minutes of standing, and today with 1 hour 33 minutes.",
+    maxWidth: 38,
+  },
+  {
+    name: "Widgets",
+    title: "And on your iPhone",
+    body: "The same three on your Home Screen, and three small ones for your Lock Screen: the coach's next move, your standing goal and the desk's height.",
+    image: widgetsPhone,
+    alt: "Three iPhones: a Home Screen with the Today and Quick Control widgets, a Lock Screen with the coach's next move, the standing goal and the desk's height, and a Home Screen with the week's chart.",
   },
   {
     name: "Posture Coach",

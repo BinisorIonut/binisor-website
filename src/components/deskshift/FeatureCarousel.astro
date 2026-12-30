@@ -2,7 +2,8 @@
 import { Image } from "astro:assets";
 
 export interface Slide {
-  /** Short name, shown in the feature picker. */
+  /** Short name, shown in the feature picker. Slides in a row with one name are
+      one feature with several pictures, each with its own words. */
   name: string;
   title: string;
   body: string;
@@ -17,6 +18,14 @@ interface Props {
 }
 
 const { slides } = Astro.props;
+
+/** The picker's rows: a feature, and where its pictures start among the slides. */
+const features: { name: string; first: number; pages: Slide[] }[] = [];
+slides.forEach((slide, i) => {
+  const last = features.at(-1);
+  if (last?.name === slide.name) last.pages.push(slide);
+  else features.push({ name: slide.name, first: i, pages: [slide] });
+});
 ---
 
 <!-- The runway. It is longer than the carousel by one stretch of scrolling for
@@ -26,15 +35,25 @@ const { slides } = Astro.props;
 <div class="fc" aria-roledescription="carousel" aria-label="DeskShift features">
   <ul class="fc-tabs" data-tabs>
     {
-      slides.map((slide, i) => (
-        <li class="fc-tab" data-tab data-active={i === 0 ? "" : undefined}>
+      features.map((feature, i) => (
+        <li
+          class="fc-tab"
+          data-tab
+          data-first={feature.first}
+          data-active={i === 0 ? "" : undefined}
+          style={`--fc-pages: ${feature.pages.length}`}
+        >
           <button type="button" aria-current={i === 0 ? "true" : undefined}>
-            {slide.name}
+            {feature.name}
           </button>
           <div class="fc-more">
             <div>
-              <p class="fc-more-title">{slide.title}</p>
-              <p>{slide.body}</p>
+              {feature.pages.map((page, k) => (
+                <div class="fc-page" data-page data-current={k === 0 ? "" : undefined}>
+                  <p class="fc-more-title">{page.title}</p>
+                  <p>{page.body}</p>
+                </div>
+              ))}
             </div>
           </div>
           <span class="fc-progress" aria-hidden="true">
@@ -77,12 +96,12 @@ const { slides } = Astro.props;
       <span class="fc-counter" data-counter aria-hidden="true">
         1 / {slides.length}
       </span>
-      <button type="button" data-step="-1" aria-label="Previous feature">
+      <button type="button" data-step="-1" aria-label="Previous picture">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M14.5 6 8.5 12l6 6"></path>
         </svg>
       </button>
-      <button type="button" data-step="1" aria-label="Next feature">
+      <button type="button" data-step="1" aria-label="Next picture">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m9.5 6 6 6-6 6"></path>
         </svg>
@@ -339,9 +358,27 @@ const { slides } = Astro.props;
       grid-template-rows: 1fr;
       opacity: 1;
     }
+    /* The words of a feature's pictures lie over each other, so the row is as
+       tall as the longest and does not move between them. */
     .fc-more > div {
+      display: grid;
       min-height: 0;
       overflow: hidden;
+    }
+    .fc-page {
+      grid-area: 1 / 1;
+      visibility: hidden;
+      opacity: 0;
+      transition:
+        opacity 0.25s ease,
+        visibility 0s 0.25s;
+    }
+    .fc-page[data-current] {
+      visibility: visible;
+      opacity: 1;
+      transition:
+        opacity 0.35s ease 0.15s,
+        visibility 0s;
     }
     .fc-more p {
       padding-top: 0.35rem;
@@ -370,8 +407,15 @@ const { slides } = Astro.props;
       overflow: hidden;
       border-radius: 999px;
     }
+    /* A piece of the bar for each of the feature's pictures. */
     .fc-tab[data-active] .fc-progress {
+      --piece: calc((100% + 5px) / var(--fc-pages, 1));
       background: color-mix(in srgb, var(--color-fg) 14%, transparent);
+      mask-image: repeating-linear-gradient(
+        to right,
+        #000 0 calc(var(--piece) - 5px),
+        transparent calc(var(--piece) - 5px) var(--piece)
+      );
     }
     .fc-progress span {
       border-radius: inherit;
@@ -392,7 +436,10 @@ const { slides } = Astro.props;
      script marks the runway data-static when the carousel does not fit under
      the header: either way, without them this is a plain carousel. */
   :global(.js) .fc-runway:not([data-static]) {
-    --fc-step: 50vh;
+    --fc-step: 40vh;
+    /* The list changes height as a description opens, and the browser would
+       scroll the page to make up for it, back to the slide before. */
+    overflow-anchor: none;
   }
   :global(.js) .fc-runway:not([data-static])::after {
     content: "";
@@ -412,6 +459,8 @@ const { slides } = Astro.props;
 
   @media (prefers-reduced-motion: reduce) {
     .fc-more,
+    .fc-page,
+    .fc-page[data-current],
     .fc-track {
       transition: none;
     }
@@ -430,10 +479,14 @@ const { slides } = Astro.props;
     const tabList = root.querySelector<HTMLElement>("[data-tabs]")!;
     const tabs = Array.from(root.querySelectorAll<HTMLElement>("[data-tab]"));
     const buttons = tabs.map((tab) => tab.querySelector("button")!);
+    // The slide each feature starts at.
+    const firsts = tabs.map((tab) => Number(tab.dataset.first));
     const counter = root.querySelector<HTMLElement>("[data-counter]")!;
     const steppers = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-step]"));
 
+    // The slide shown, and the feature it belongs to.
     let index = 0;
+    const featureOf = (slide: number) => firsts.findLastIndex((first) => first <= slide);
     // True while the carousel stays in view and the page's scrolling picks the
     // slide. It is not where the window is too short to hold the carousel:
     // there a tap, an arrow or a swipe picks the slide.
@@ -457,10 +510,14 @@ const { slides } = Astro.props;
     const windowHeight = () => probe.offsetHeight || window.innerHeight;
 
     function markCurrent() {
+      const current = featureOf(index);
       tabs.forEach((tab, i) => {
-        tab.toggleAttribute("data-active", i === index);
-        if (i === index) buttons[i].setAttribute("aria-current", "true");
+        tab.toggleAttribute("data-active", i === current);
+        if (i === current) buttons[i].setAttribute("aria-current", "true");
         else buttons[i].removeAttribute("aria-current");
+      });
+      tabs[current].querySelectorAll("[data-page]").forEach((page, k) => {
+        page.toggleAttribute("data-current", k === index - firsts[current]);
       });
       counter.textContent = `${index + 1} / ${slides.length}`;
 
@@ -472,7 +529,7 @@ const { slides } = Astro.props;
 
       // Keep the current chip in view where the picker scrolls sideways.
       if (tabList.scrollWidth > tabList.clientWidth) {
-        const tab = tabs[index].getBoundingClientRect();
+        const tab = tabs[current].getBoundingClientRect();
         const list = tabList.getBoundingClientRect();
         tabList.scrollTo({
           left: tabList.scrollLeft + tab.left - list.left - (list.width - tab.width) / 2,
@@ -488,8 +545,9 @@ const { slides } = Astro.props;
       // Counted from closed rows, since the descriptions are still opening and
       // closing.
       const row = tabs[0].offsetHeight - description(tabs[0]).offsetHeight;
-      const open = row + description(tabs[index]).firstElementChild!.scrollHeight;
-      tabList.scrollTo({ top: index * row - (tabList.clientHeight - open) / 2, behavior });
+      const current = featureOf(index);
+      const open = row + description(tabs[current]).firstElementChild!.scrollHeight;
+      tabList.scrollTo({ top: current * row - (tabList.clientHeight - open) / 2, behavior });
       fadePicker();
     }
 
@@ -536,7 +594,9 @@ const { slides } = Astro.props;
       const passed = pinTop - runway.getBoundingClientRect().top;
       const position = Math.min(Math.max(passed / runwayLength(), 0), 1) * slides.length;
       const next = Math.min(lastIndex, Math.floor(position));
-      root.style.setProperty("--fc-fill", Math.min(position - next, 1).toFixed(3));
+      const feature = featureOf(next);
+      const pages = (firsts[feature + 1] ?? slides.length) - firsts[feature];
+      root.style.setProperty("--fc-fill", Math.min((position - firsts[feature]) / pages, 1).toFixed(3));
       if (next === index) return;
       index = next;
       markCurrent();
@@ -694,16 +754,16 @@ const { slides } = Astro.props;
     new ResizeObserver(() => scrollTrack("instant")).observe(track);
 
     buttons.forEach((button, i) => {
-      button.addEventListener("click", () => go(i));
+      button.addEventListener("click", () => go(firsts[i]));
       button.addEventListener("keydown", (event) => {
         const steps: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
         const step = steps[event.key];
         if (!step) return;
         event.preventDefault();
         const next = pinned
-          ? Math.min(Math.max(index + step, 0), lastIndex)
-          : (index + step + slides.length) % slides.length;
-        go(next);
+          ? Math.min(Math.max(i + step, 0), tabs.length - 1)
+          : (i + step + tabs.length) % tabs.length;
+        go(firsts[next]);
         buttons[next].focus({ preventScroll: true });
       });
     });
