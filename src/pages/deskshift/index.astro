@@ -690,34 +690,37 @@ const faqLd = {
     background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 26%, transparent), transparent);
   }
 
-  /* The pictures stand on the card's edge: the popover and the iPhone run past it. */
+  /* Each picture is whole, in the middle of the room under the words. The
+     iPhone is the tallest and gives the three their height. */
   .device {
     display: flex;
     flex-direction: column;
   }
   .device-shot {
-    display: flex;
-    justify-content: center;
-    height: 23rem;
+    display: grid;
+    place-items: center;
     margin-top: auto;
-    padding-top: 1.75rem;
-    overflow: clip;
+    padding: 1.75rem 1rem 2rem;
   }
+  /* Side by side: one height. */
+  @media (min-width: 64rem) {
+    .device-shot {
+      height: 32rem;
+    }
+  }
+  /* A width each, so the room is kept before a picture has loaded. */
   .device-shot :global(img) {
+    max-width: 100%;
     height: auto;
-    align-self: flex-start;
-  }
-  .device-shot.mac :global(img) {
-    width: 20.5rem;
-    max-width: 96%;
   }
   .device-shot.phone :global(img) {
-    width: 15rem;
+    width: 13.5rem;
+  }
+  .device-shot.mac :global(img) {
+    width: 21rem;
   }
   .device-shot.watch :global(img) {
-    align-self: center;
-    width: 13.5rem;
-    margin-top: -1.75rem;
+    width: 14.5rem;
   }
 
   .pro-card {
