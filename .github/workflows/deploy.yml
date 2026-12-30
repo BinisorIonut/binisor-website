@@ -1,11 +1,9 @@
-# Temporary (2026-12-30): GitHub gives this repository no machine, so one job
-# publishes from the owner's Mac. The usual file comes back right after.
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/deploy.yml]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,28 +15,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    runs-on: site-publish-mac
-    timeout-minutes: 10
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build with Astro
+        uses: withastro/action@v3
+        with:
+          node-version: 22
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Build
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-      - name: Pack
-        run: COPYFILE_DISABLE=1 tar --no-mac-metadata -cLf "$RUNNER_TEMP/artifact.tar" -C dist .
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: github-pages
-          path: ${{ runner.temp }}/artifact.tar
-          retention-days: 1
-          if-no-files-found: error
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
