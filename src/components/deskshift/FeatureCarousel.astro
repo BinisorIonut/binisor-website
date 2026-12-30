@@ -291,9 +291,23 @@ const { slides } = Astro.props;
       padding: 0;
       overflow: visible;
     }
+    /* The window is too short for the whole list: it shows the part around the
+       current feature, faded where it goes on. */
+    .fc-tabs[data-cut] {
+      max-height: var(--fc-picker-max);
+      overflow: hidden;
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--fc-fade-top, 0px),
+        #000 calc(100% - var(--fc-fade-bottom, 0px)),
+        transparent
+      );
+    }
 
     .fc-tab {
-      padding: 0.7rem 0;
+      /* The script sets this where the list is taller than the window. */
+      padding: var(--fc-row-pad, 0.7rem) 0;
       border: 0;
       border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
       border-radius: 0;
@@ -396,12 +410,6 @@ const { slides } = Astro.props;
     touch-action: pan-y pinch-zoom;
   }
 
-  @media (min-width: 64rem) and (max-height: 46rem) {
-    .fc-tab {
-      padding: 0.52rem 0;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .fc-more,
     .fc-track {
@@ -471,6 +479,25 @@ const { slides } = Astro.props;
           behavior: smooth(),
         });
       }
+      followPicker(smooth());
+    }
+
+    /** Keeps the current feature in view in a list cut to the window's height. */
+    function followPicker(behavior: ScrollBehavior) {
+      if (!tabList.hasAttribute("data-cut")) return;
+      // Counted from closed rows, since the descriptions are still opening and
+      // closing.
+      const row = tabs[0].offsetHeight - description(tabs[0]).offsetHeight;
+      const open = row + description(tabs[index]).firstElementChild!.scrollHeight;
+      tabList.scrollTo({ top: index * row - (tabList.clientHeight - open) / 2, behavior });
+      fadePicker();
+    }
+
+    /** Fades the cut list only at an end where there is more of it. */
+    function fadePicker() {
+      const below = tabList.scrollHeight - tabList.clientHeight - tabList.scrollTop;
+      tabList.style.setProperty("--fc-fade-top", `${Math.min(Math.max(tabList.scrollTop, 0), 28)}px`);
+      tabList.style.setProperty("--fc-fade-bottom", `${Math.min(Math.max(below, 0), 28)}px`);
     }
 
     function scrollTrack(behavior: ScrollBehavior) {
@@ -529,9 +556,11 @@ const { slides } = Astro.props;
       window.scrollTo({ top: Math.ceil(start + into), behavior: smooth() });
     }
 
+    const description = (tab: HTMLElement) => tab.querySelector<HTMLElement>(".fc-more")!;
+
     /** The picker's height beside the stage, with its longest description open. */
     function pickerHeight() {
-      const descriptions = tabs.map((tab) => tab.querySelector<HTMLElement>(".fc-more")!);
+      const descriptions = tabs.map(description);
       const rows = tabs.reduce((sum, tab, i) => sum + tab.offsetHeight - descriptions[i].offsetHeight, 0);
       const longest = Math.max(...descriptions.map((more) => more.firstElementChild!.scrollHeight));
       return rows + longest;
@@ -541,7 +570,34 @@ const { slides } = Astro.props;
     // squeezed to before the carousel is better left unpinned.
     const MARGIN = 24;
     const SMALLEST_SHOT = 220;
+    // The least space above and below a name in the picker, in pixels.
+    const SMALLEST_ROW_PAD = 5;
     let arrangedFor = "";
+
+    /**
+     * Fits the picker in the height there is: first with its rows closer
+     * together, then by showing only the part around the current feature. The
+     * number of features must never decide whether scrolling picks the slide.
+     * Returns the height it takes.
+     */
+    function fitPicker(available: number) {
+      const whole = pickerHeight();
+      if (whole <= available) return whole;
+
+      const pad = parseFloat(getComputedStyle(tabs[0]).paddingTop);
+      const tighter = pad - (whole - available) / (2 * tabs.length);
+      runway.style.setProperty("--fc-row-pad", `${Math.max(tighter, SMALLEST_ROW_PAD).toFixed(2)}px`);
+      if (tighter >= SMALLEST_ROW_PAD) return available;
+
+      tabList.style.setProperty("--fc-picker-max", `${Math.floor(available)}px`);
+      tabList.setAttribute("data-cut", "");
+      return available;
+    }
+
+    function showWholePicker() {
+      runway.style.removeProperty("--fc-row-pad");
+      tabList.removeAttribute("data-cut");
+    }
 
     /** Pins the carousel, with its screenshots as tall as the window allows. */
     function arrange() {
@@ -552,18 +608,20 @@ const { slides } = Astro.props;
       // Measure it as it would be pinned, with the screenshots at full height.
       runway.removeAttribute("data-static");
       runway.style.removeProperty("--fc-shot-max");
+      showWholePicker();
       const beside = wide.matches;
       const shot = slides[0].querySelector<HTMLElement>(".fc-shot")!.offsetHeight;
       // What stands with a screenshot: the controls and, under the picker, the
       // picker and the longest caption too.
       const rest = (beside ? root.querySelector<HTMLElement>(".fc-stage")! : root).offsetHeight - shot;
-      const fitted = Math.min(shot, room - MARGIN - rest);
-      const height = Math.max(rest + fitted, beside ? pickerHeight() : 0);
+      const available = room - MARGIN;
+      const fitted = Math.min(shot, available - rest);
 
-      pinned = fitted >= SMALLEST_SHOT && height + MARGIN <= room;
+      pinned = fitted >= SMALLEST_SHOT;
       runway.toggleAttribute("data-static", !pinned);
 
       if (pinned) {
+        const height = Math.max(rest + fitted, beside ? fitPicker(available) : 0);
         runway.style.setProperty("--fc-shot-max", `${Math.floor(fitted)}px`);
         pinTop = Math.round(header + (room - height) / 2);
         runway.style.setProperty("--fc-top", `${pinTop}px`);
@@ -574,6 +632,12 @@ const { slides } = Astro.props;
       markCurrent();
       scrollTrack("instant");
     }
+
+    // A description that has finished opening can make the cut list longer.
+    tabList.addEventListener("transitionend", (event) => {
+      if (event.propertyName === "grid-template-rows") followPicker(smooth());
+    });
+    tabList.addEventListener("scroll", fadePicker, { passive: true });
 
     let queued = false;
     window.addEventListener(
